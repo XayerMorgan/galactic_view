@@ -17,7 +17,17 @@ Original code and documentation are **MIT licensed**; [third-party notices](THIR
 3. **Prefer starting at Earth Orbit?** Open **Settings (`03 PREFERENCES`) → `Start view: Earth orbit`** to launch directly into Earth, the ISS, Starlink, Hubble, GPS, and the Geostationary Belt.
 4. **Offline Help Anytime:** Press **`F1`** (or **Settings → Help & field guide**) to open the full offline field guide in your browser.
 
-![The offline telescope gallery](visual_tests/interface-repair/gallery_1920.png)
+![Astronautica 3D Solar System — All 8 Planets, Asteroid & Kuiper Belts, Halley's Comet, Tesla Roadster, L2 Telescopes & Voyager](docs/screenshots/solar_system_3d.png)
+
+### Visual Highlights
+
+| Earth Orbit: ISS, Starlink, Hubble, GPS & GEO | Saturn: Oblate Silhouette & Cassini Division Rings |
+| :---: | :---: |
+| ![Earth Orbit & Satellites](docs/screenshots/earth_orbit_satellites.png) | ![Saturn & Cassini Division Rings](docs/screenshots/saturn_cassini_rings.png) |
+
+| Sun–Earth L2 Lagrange Hub (JWST, Roman, Euclid, Gaia) | Offline Space Telescope Image Library (NASA / ESA) |
+| :---: | :---: |
+| ![Sun-Earth L2 Lagrange Hub](docs/screenshots/lagrange_l2_jwst.png) | ![Space Telescope Library](docs/screenshots/space_telescope_library.png) |
 
 ## Run
 

@@ -13,11 +13,17 @@ namespace CosmicZoom
         private int failures;
         private string output;
 
+        private bool showcaseOnly;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
         {
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--cosmic-qa") < 0) return;
-            new GameObject("Runtime verification").AddComponent<CosmicRuntimeVerification>();
+            var args = Environment.GetCommandLineArgs();
+            bool qa = Array.IndexOf(args, "--cosmic-qa") >= 0;
+            bool showcase = Array.IndexOf(args, "--capture-showcase") >= 0;
+            if (!qa && !showcase) return;
+            var runner = new GameObject("Runtime verification").AddComponent<CosmicRuntimeVerification>();
+            runner.showcaseOnly = showcase && !qa;
         }
 
         private void Check(bool condition, string message)
@@ -56,8 +62,65 @@ namespace CosmicZoom
             return false;
         }
 
+        private IEnumerator RunShowcaseCaptures()
+        {
+            output = Path.GetFullPath(Path.Combine(Application.dataPath, "../../docs/screenshots"));
+            Directory.CreateDirectory(output);
+            Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
+            yield return new WaitForSeconds(1.5f);
+
+            var engine = FindAnyObjectByType<CosmicZoomEngine>();
+            var hud = CosmicHUD.Instance;
+            var audio = FindAnyObjectByType<CosmicAudioController>();
+            if (audio != null && !audio.IsAudioMuted) audio.ToggleAudioMute();
+            audio?.StopNarration();
+
+            // 1. Full 3D Solar System Overview (all 8 planets, Asteroid & Kuiper Belts, Tesla & Voyager callouts)
+            engine.JumpToStage(1);
+            engine.FocusOnOverview();
+            engine.targetDistance = 165f;
+            yield return new WaitForSeconds(1.2f);
+            yield return Capture("solar_system_3d");
+
+            // 2. Earth Orbit & Satellites (ISS, Starlink, Hubble, GPS, GEO, Moon + Mission Briefing Card)
+            engine.FocusOnEarthOrbit();
+            engine.targetDistance = 8.2f;
+            yield return new WaitForSeconds(1.2f);
+            yield return Capture("earth_orbit_satellites");
+
+            // 3. Jupiter with Great Red Spot ("Eye of Jupiter") & Galilean Moons
+            engine.FocusOnJupiter();
+            engine.targetDistance = 11.0f;
+            yield return new WaitForSeconds(1.2f);
+            yield return Capture("jupiter_great_red_spot");
+
+            // 4. Saturn with Oblate Silhouette & Cassini Division Rings
+            engine.FocusOnSaturn();
+            engine.targetDistance = 12.5f;
+            yield return new WaitForSeconds(1.2f);
+            yield return Capture("saturn_cassini_rings");
+
+            // 5. Sun-Earth L2 Lagrange Hub (JWST, Roman, Euclid, Gaia + Mission Briefing Card)
+            engine.FocusOnLagrangeL2();
+            engine.targetDistance = 5.2f;
+            yield return new WaitForSeconds(1.2f);
+            yield return Capture("lagrange_l2_jwst");
+
+            // 6. Space Telescope Image Library (20 NASA/ESA/STScI/NOAA images)
+            hud.OpenObservatoryGallery("All");
+            yield return new WaitForSeconds(0.8f);
+            yield return Capture("space_telescope_library");
+
+            Application.Quit(0);
+        }
+
         private IEnumerator Start()
         {
+            if (showcaseOnly)
+            {
+                yield return RunShowcaseCaptures();
+                yield break;
+            }
             Application.logMessageReceived += OnLog;
             Application.runInBackground = true;
             output = Path.GetFullPath(Path.Combine(Application.dataPath, "../../visual_tests/interface-repair"));

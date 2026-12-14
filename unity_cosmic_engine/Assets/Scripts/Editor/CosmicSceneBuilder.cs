@@ -478,16 +478,17 @@ namespace CosmicZoom.Editor
                 else if (n.Contains("saturn_rings") || (n.Contains("rings") && n.Contains("saturn")))
                 {
                     // Replace legacy Blender ring mesh with radial-UV Saturn rings (C, B, Cassini Division, A, Encke Gap)
+                    // Account for Blender FBX parent scale (often 100x) so rings wrap snugly at 1.28x - 2.35x Saturn's radius!
                     MeshFilter mf = go.GetComponent<MeshFilter>();
                     if (mf != null)
                     {
-                        float planetR = 1.0f;
-                        var parentMf = go.transform.parent != null ? go.transform.parent.GetComponent<MeshFilter>() : null;
-                        if (parentMf != null && parentMf.sharedMesh != null)
+                        float localPlanetR = 0.03f;
+                        var parentRend = go.transform.parent != null ? go.transform.parent.GetComponent<Renderer>() : null;
+                        if (parentRend != null && go.transform.parent.lossyScale.x > 0.0001f)
                         {
-                            planetR = Mathf.Max(0.5f, parentMf.sharedMesh.bounds.extents.x);
+                            localPlanetR = parentRend.bounds.extents.x / go.transform.parent.lossyScale.x;
                         }
-                        mf.sharedMesh = BuildRadialRingMesh("Saturn_Cassini_Rings_Mesh", planetR * 1.24f, planetR * 2.38f, 96);
+                        mf.sharedMesh = BuildRadialRingMesh("Saturn_Cassini_Rings_Mesh", localPlanetR * 1.28f, localPlanetR * 2.35f, 96);
                     }
                     r.sharedMaterial = saturnRings;
                     go.transform.localPosition = Vector3.zero;
@@ -520,13 +521,14 @@ namespace CosmicZoom.Editor
                 else if (n.Contains("jupiter"))
                 {
                     r.sharedMaterial = jupiter;
-                    // Real 6.5% polar oblateness of Jupiter + Great Red Spot equirectangular map
+                    // Real 6.5% polar oblateness of Jupiter + orient Great Red Spot toward front camera
                     Vector3 s = go.transform.localScale;
                     go.transform.localScale = new Vector3(s.x, s.y * 0.935f, s.z);
+                    go.transform.Rotate(Vector3.up, 135f, Space.World);
                     var body = go.AddComponent<CelestialBody>();
                     body.orbitCenter = sunTrans;
                     body.orbitalSpeed = 5.0f;
-                    body.rotationSpeed = 38.0f;
+                    body.rotationSpeed = 24.0f;
                     body.axialTiltDegrees = 3.1f;
                 }
                 else if (n.Contains("saturn"))
