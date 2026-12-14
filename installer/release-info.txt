@@ -1,7 +1,12 @@
 Welcome to Astronautica
 
-Explore four cosmic scales, orient yourself beneath a local horizon, and browse
-all 110 Messier objects plus 12 deep-sky highlights in an offline image gallery.
+Explore all 8 planets (with Jupiter's Great Red Spot and Saturn's Cassini
+Division rings), the Asteroid & Kuiper Belts, Earth Orbit (ISS, Starlink,
+Hubble, GPS, GEO), Sun-Earth L1/L2 Space Telescopes (JWST, Nancy Grace Roman,
+ESA Euclid, ESA Gaia, SOHO/DSCOVR), Tesla Roadster, Voyager 1 & 2, four cosmic
+scales, a local-sky observatory, spoken mission briefings, and an offline
+gallery of 110 Messier objects, 12 deep-sky highlights, and 20 NASA/ESA space
+telescope science images.
 
 This installer installs for your Windows account without administrator access.
 The complete app, soundtrack, image gallery and field guide are included.

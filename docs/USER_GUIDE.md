@@ -12,16 +12,17 @@ or clone the repository, or install a release, to view the rendered guide.
 
 ## First flight
 
-1. Launch Astronautica and choose a target in Navigation.
+1. Launch Astronautica and choose a target in Navigation (or enable **Settings → Start view: Earth orbit** to launch directly into Earth & its satellites).
 2. Drag the open scene to orbit; use the wheel to zoom. **R** resets your view.
-3. **1–4** select solar system, Milky Way, Local Group and cosmic web. **T** starts
+3. **1–4** select Solar System, Milky Way, Local Group, and Cosmic Web. **T** starts
    or stops the narrated tour; **Space** launches an illustrative light pulse.
-4. **S** opens the observatory. Set **Sky → Change observer location** before
+4. Direct shortcuts in Stage 1: **E** jumps to **Earth Orbit & Satellites** (ISS, SpaceX Starlink, Hubble, Polar LEO, GPS, Geostationary Belt, Moon), **I** locks onto the **ISS**, **L** opens the **Sun–Earth L2 Lagrange Hub**, **J** focuses on **James Webb (JWST)**, **X** tracks the **SpaceX Tesla Roadster ("Starman")**, and **V** flies to **Voyager 1** in interstellar space.
+5. Clicking any Lagrange telescope (JWST, Nancy Grace Roman, ESA Euclid, ESA Gaia, SOHO/DSCOVR), Earth Orbit, Tesla Roadster, or Voyager plays a spoken ElevenLabs mission briefing and opens an on-screen **Mission Briefing & Discussion Card** with replay/stop controls and 1-click gallery access.
+6. **S** opens the observatory. Set **Sky → Change observer location** before
    interpreting local altitude and azimuth. The initial preset is Mauna Kea,
    not your detected location. **San Marcos, TX** is available in the preset list;
    select it to update the local horizon and altitude/azimuth for that city.
-5. **G** opens the offline gallery. Search for **M42**, choose the photograph,
-   and use **Locate in the sky** when it is above the horizon.
+7. **G** opens the offline gallery (**110 Messier objects**, **12 deep-sky highlights**, and **20 Space Telescope science images** from JWST, Roman, Euclid, Gaia, and SOHO/DSCOVR). Press **`/`** to search, or switch to **Space Telescopes** to open external NASA/ESA releases and official mission archives.
 
 **H** cycles interface visibility; **U** cycles units. **Escape** closes an
 overlay, otherwise leaves the observatory, otherwise exits the app. Flight
@@ -45,17 +46,9 @@ and physical obstructions are not modeled.
 
 ## Gallery and sound
 
-The gallery contains all 110 Messier objects plus 12 curated nebulae, galaxies
-and clusters, each with a photograph, credits and source/usage links. Search by
-name, catalog ID, constellation abbreviation or type. Filter by Messier,
-Highlights or Above horizon. Some photos show a detail or wider field. M102
-uses the traditional, disputed NGC 5866 identification.
+The gallery contains all **110 Messier objects**, **12 curated deep-sky highlights**, and **20 official Space Telescope science images** from **JWST**, **Nancy Grace Roman**, **ESA Euclid**, **ESA Gaia**, and **SOHO/DSCOVR**, each bundled offline with credits and external release/archive links. Press **`/`** to search by name, catalog ID, mission, constellation abbreviation, or type. Filter by Messier, Highlights, Space Telescopes (with per-mission pills), or Above horizon. Some photos show a detail or wider field. M102 uses the traditional, disputed NGC 5866 identification.
 
-Settings provides text scale, high contrast, units, narration, music volume,
-Pause/Play, Next and Shuffle. **Mute all audio** also mutes narration and effects.
-The nine-track soundtrack streams locally and crossfades; narration lowers its
-volume temporarily. Text scale, contrast, units, observer, music volume and
-shuffle persist. A 1280×720 window or larger is recommended.
+Settings provides text scale, true high contrast, units, **Start view: Solar system / Earth orbit**, narration, music volume, Pause/Play, Next and Shuffle. **Mute all audio** also mutes narration and effects. The nine-track soundtrack streams locally and crossfades; spoken mission briefings and stage narration smoothly duck the music volume. Text scale, contrast, units, start view, observer, music volume and shuffle persist locally. A 1280×720 window or larger is recommended.
 
 ## Scientific scope
 
@@ -69,10 +62,7 @@ Select **Orion Spur** to inspect the neighborhood. Click the gold Sun beacon
 or its label to return to the solar-system overview. Dragging still orbits.
 The map remains still so its arm labels stay readable.
 
-The 3D solar system contains Sun, Earth, Jupiter, Saturn and Neptune with schematic sizes/spacing.
-Travel times use distance ÷ speed without acceleration, relativistic traveler
-time or cosmic expansion. Pulses compress travel into ten playback seconds at
-1×; the displayed transit time is separate.
+The 3D solar system includes all **8 planets** (Mercury, Venus, Earth + Moon, Mars, oblate Jupiter with its Great Red Spot & Galilean moons, oblate Saturn with its Cassini Division rings & Titan, tilted Uranus + ring, Neptune with its Great Dark Spot), inclined Pluto, the **Main Asteroid Belt** (1,600 3D asteroids + Ceres), **Kuiper Belt** (1,400 icy objects), and **Halley's Comet** with a sun-pointing ion tail, plus **Earth Orbit** (ISS, SpaceX Starlink shells & train, Hubble, Polar LEO, GPS MEO, GEO), **Sun–Earth L1 & L2 Lagrange Telescopes** (JWST, Nancy Grace Roman, ESA Euclid, ESA Gaia, SOHO/DSCOVR), **SpaceX Tesla Roadster ("Starman")**, and **Voyager 1 & 2** in interstellar space. Body sizes and orbital spacing are schematic. Travel times use distance ÷ speed without acceleration, relativistic traveler time or cosmic expansion. Pulses compress travel into ten playback seconds at 1×; the displayed transit time is separate.
 
 ## Installing, updating and troubleshooting
 
