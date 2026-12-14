@@ -131,8 +131,9 @@ namespace CosmicZoom.Editor
             GameObject stage3 = new GameObject("Stage3_Local_Group");
             GameObject stage4 = new GameObject("Stage4_Cosmic_Web");
 
-            // Add Glowing Orbital Trajectory Lines to Stage 1
+            // Add Glowing Orbital Trajectory Lines & Full Solar System / Earth Orbit Expansion to Stage 1
             stage1.AddComponent<SolarSystemOrbits>();
+            stage1.AddComponent<SolarSystemExpansion>();
 
             // Rotate the cosmic web; keep annotated galaxy maps steady.
             // Annotated maps keep a stable orientation; users can still orbit the camera.
@@ -194,6 +195,15 @@ namespace CosmicZoom.Editor
             soAudio.FindProperty("narrationStage3").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/narration_stage3.mp3");
             soAudio.FindProperty("narrationStage4").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/narration_stage4.mp3");
 
+            soAudio.FindProperty("briefingJWST").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/briefing_jwst.mp3");
+            soAudio.FindProperty("briefingRoman").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/briefing_roman.mp3");
+            soAudio.FindProperty("briefingEuclid").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/briefing_euclid.mp3");
+            soAudio.FindProperty("briefingGaia").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/briefing_gaia.mp3");
+            soAudio.FindProperty("briefingSohoL1").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/briefing_soho_l1.mp3");
+            soAudio.FindProperty("briefingTesla").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/briefing_tesla.mp3");
+            soAudio.FindProperty("briefingVoyager").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/briefing_voyager.mp3");
+            soAudio.FindProperty("briefingEarthOrbit").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/briefing_earth_orbit.mp3");
+
             soAudio.FindProperty("acousticMovement1").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/acoustic_space_movement1.mp3");
             soAudio.FindProperty("acousticMovement2").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/acoustic_space_movement2.mp3");
             soAudio.FindProperty("acousticMovement3").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/acoustic_space_movement3.mp3");
@@ -247,6 +257,30 @@ namespace CosmicZoom.Editor
             PlayerSettings.defaultScreenHeight = 1080;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.resizableWindow = true;
+
+            string iconAssetPath = "Assets/Textures/astronautica_icon.png";
+            if (File.Exists(Path.Combine(Application.dataPath, "Textures/astronautica_icon.png")))
+            {
+                AssetDatabase.ImportAsset(iconAssetPath, ImportAssetOptions.ForceUpdate);
+                TextureImporter iconTi = AssetImporter.GetAtPath(iconAssetPath) as TextureImporter;
+                if (iconTi != null)
+                {
+                    iconTi.textureType = TextureImporterType.Default;
+                    iconTi.npotScale = TextureImporterNPOTScale.None;
+                    iconTi.mipmapEnabled = false;
+                    iconTi.alphaIsTransparency = true;
+                    iconTi.isReadable = true;
+                    iconTi.SaveAndReimport();
+                }
+                Texture2D appIcon = AssetDatabase.LoadAssetAtPath<Texture2D>(iconAssetPath);
+                if (appIcon != null)
+                {
+                    PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new Texture2D[] { appIcon }, IconKind.Any);
+                    PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Standalone, new Texture2D[] { appIcon }, IconKind.Any);
+                    Debug.Log("[Cosmic Scene Builder] Applied Astronautica app icon: " + iconAssetPath);
+                }
+            }
+
             Directory.CreateDirectory(appDir);
             string exePath = Path.Combine(appDir, "CosmicZoomEngine.exe");
 

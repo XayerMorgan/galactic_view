@@ -32,6 +32,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern dynamic
 WizardSizePercent=115
+SetupIconFile=astronautica.ico
 UninstallDisplayIcon={app}\CosmicZoomEngine.exe
 UninstallDisplayName=Astronautica - Cosmic Explorer
 CloseApplications=yes

@@ -60,16 +60,52 @@ namespace CosmicZoom
         public int tourCurrentStage { get; private set; } = 1;
         private Coroutine tourCoroutine = null;
 
+        [Header("Startup Preference")]
+        public bool startWithEarth = false;
+
+        public bool IsViewingEarthSystem =>
+            activeStageIndex == 1 && (
+                currentTargetName.Contains("Earth") ||
+                currentTargetName.Contains("ISS") ||
+                currentTargetName.Contains("Starlink") ||
+                currentTargetName.Contains("Hubble") ||
+                currentTargetName.Contains("GPS") ||
+                currentTargetName.Contains("Geostationary") ||
+                currentTargetName.Contains("Moon"));
+
+        public bool IsViewingLagrangeSystem =>
+            activeStageIndex == 1 && (
+                currentTargetName.Contains("Lagrange") ||
+                currentTargetName.Contains("Webb") ||
+                currentTargetName.Contains("Roman") ||
+                currentTargetName.Contains("Euclid") ||
+                currentTargetName.Contains("Gaia") ||
+                currentTargetName.Contains("SOHO"));
+
         private void Start()
         {
             if (mainCamera == null) mainCamera = Camera.main;
             if (audioController == null) audioController = FindAnyObjectByType<CosmicAudioController>();
             if (lightPulseEmitter == null) lightPulseEmitter = FindAnyObjectByType<LightPulseEmitter>();
 
+            startWithEarth = PlayerPrefs.GetInt("Cosmic_Start_Earth", 0) == 1;
+            var expansion = stage1SolarSystem != null ? stage1SolarSystem.GetComponent<SolarSystemExpansion>() : null;
+            if (expansion != null) expansion.EnsureBuilt();
+
             JumpToStage(1);
+            if (startWithEarth)
+            {
+                FocusOnEarthOrbit();
+            }
             cameraDistance = targetDistance;
             cameraPitch = targetPitch;
             cameraYaw = targetYaw;
+        }
+
+        public void SetStartWithEarth(bool enabled)
+        {
+            startWithEarth = enabled;
+            PlayerPrefs.SetInt("Cosmic_Start_Earth", enabled ? 1 : 0);
         }
 
         private void Update()
@@ -100,6 +136,14 @@ namespace CosmicZoom
             else if (Input.GetKeyDown(KeyCode.Alpha2)) JumpToStage(2);
             else if (Input.GetKeyDown(KeyCode.Alpha3)) JumpToStage(3);
             else if (Input.GetKeyDown(KeyCode.Alpha4)) JumpToStage(4);
+
+            // Direct Solar System, Earth Orbit & Lagrange shortcuts: E (Earth), I (ISS), J (JWST), L (L2 Hub), X (Tesla), V (Voyager 1)
+            if (Input.GetKeyDown(KeyCode.E)) { if (activeStageIndex != 1) JumpToStage(1); FocusOnEarthOrbit(); }
+            else if (Input.GetKeyDown(KeyCode.I)) { if (activeStageIndex != 1) JumpToStage(1); FocusOnISS(); }
+            else if (Input.GetKeyDown(KeyCode.J)) { if (activeStageIndex != 1) JumpToStage(1); FocusOnJWST(); }
+            else if (Input.GetKeyDown(KeyCode.L)) { if (activeStageIndex != 1) JumpToStage(1); FocusOnLagrangeL2(); }
+            else if (Input.GetKeyDown(KeyCode.X)) { if (activeStageIndex != 1) JumpToStage(1); FocusOnTeslaRoadster(); }
+            else if (Input.GetKeyDown(KeyCode.V)) { if (activeStageIndex != 1) JumpToStage(1); FocusOnVoyager1(); }
 
             // Guided Tour toggle: Key T
             if (Input.GetKeyDown(KeyCode.T))
@@ -274,30 +318,179 @@ namespace CosmicZoom
             FocusOnTarget("Sun (Solar Photosphere)", Vector3.zero, defaultDist: 20.0f, minDist: 6.0f, maxDist: 150.0f, t);
         }
 
+        public void FocusOnMercury()
+        {
+            Transform t = FindChildRecursive(stage1SolarSystem, "Mercury");
+            FocusOnTarget("Mercury (0.39 AU)", t != null ? t.position : new Vector3(9f, 0, 0), defaultDist: 3.6f, minDist: 1.2f, maxDist: 45.0f, t);
+        }
+
+        public void FocusOnVenus()
+        {
+            Transform t = FindChildRecursive(stage1SolarSystem, "Venus");
+            FocusOnTarget("Venus (0.72 AU)", t != null ? t.position : new Vector3(-13f, 0, 0), defaultDist: 4.5f, minDist: 1.6f, maxDist: 50.0f, t);
+        }
+
         public void FocusOnEarth()
         {
             Transform t = FindChildRecursive(stage1SolarSystem, "earth");
             Vector3 p = t != null ? t.position : new Vector3(12.7f, 0.3f, 12.7f);
-            FocusOnTarget("Earth (1.0 AU)", p, defaultDist: 4.5f, minDist: 1.5f, maxDist: 50.0f, t);
+            FocusOnTarget("Earth & Satellites (1.0 AU)", p, defaultDist: 7.2f, minDist: 1.5f, maxDist: 60.0f, t);
+        }
+
+        public void FocusOnEarthOrbit()
+        {
+            FocusOnEarth();
+            targetPitch = 26.0f;
+            audioController?.PlayBriefing("Earth");
+        }
+
+        public void FocusOnISS()
+        {
+            Transform t = SolarSystemExpansion.Instance?.ISS ?? FindChildRecursive(stage1SolarSystem, "International_Space_Station");
+            FocusOnTarget("ISS (LEO · 408 km · 51.6°)", t != null ? t.position : Vector3.zero, defaultDist: 1.2f, minDist: 0.45f, maxDist: 16.0f, t);
+            targetPitch = 20.0f;
+            audioController?.PlayBriefing("Earth");
+        }
+
+        public void FocusOnStarlink()
+        {
+            Transform t = SolarSystemExpansion.Instance?.StarlinkLead ?? FindChildRecursive(stage1SolarSystem, "Starlink_Constellation");
+            FocusOnTarget("SpaceX Starlink (LEO · 550 km)", t != null ? t.position : Vector3.zero, defaultDist: 2.2f, minDist: 0.5f, maxDist: 20.0f, t);
+            targetPitch = 24.0f;
+        }
+
+        public void FocusOnMoon()
+        {
+            Transform t = SolarSystemExpansion.Instance?.Moon ?? FindChildRecursive(stage1SolarSystem, "Moon");
+            FocusOnTarget("The Moon (384,400 km)", t != null ? t.position : Vector3.zero, defaultDist: 2.4f, minDist: 0.8f, maxDist: 25.0f, t);
+        }
+
+        public void FocusOnMars()
+        {
+            Transform t = FindChildRecursive(stage1SolarSystem, "Mars");
+            FocusOnTarget("Mars (1.52 AU)", t != null ? t.position : new Vector3(10f, 0, -21f), defaultDist: 4.2f, minDist: 1.4f, maxDist: 55.0f, t);
+        }
+
+        public void FocusOnAsteroidBelt()
+        {
+            Transform t = SolarSystemExpansion.Instance?.Ceres ?? FindChildRecursive(stage1SolarSystem, "Ceres");
+            FocusOnTarget("Main Asteroid Belt & Ceres (2.2–3.2 AU)", t != null ? t.position : new Vector3(-27f, 0, -15f), defaultDist: 24.0f, minDist: 2.2f, maxDist: 140.0f, t);
+            targetPitch = 38.0f;
         }
 
         public void FocusOnJupiter()
         {
             Transform t = FindChildRecursive(stage1SolarSystem, "jupiter");
             Vector3 p = t != null ? t.position : new Vector3(-31.1f, -0.6f, 21.8f);
-            FocusOnTarget("Jupiter (5.2 AU)", p, defaultDist: 10.0f, minDist: 3.5f, maxDist: 90.0f, t);
+            FocusOnTarget("Jupiter & Galilean Moons (5.2 AU)", p, defaultDist: 12.0f, minDist: 3.5f, maxDist: 90.0f, t);
         }
 
         public void FocusOnSaturn()
         {
             Transform t = FindChildRecursive(stage1SolarSystem, "saturn");
             Vector3 p = t != null ? t.position : new Vector3(-18.5f, 0.8f, -50.7f);
-            FocusOnTarget("Saturn (9.5 AU)", p, defaultDist: 12.0f, minDist: 3.5f, maxDist: 100.0f, t);
+            FocusOnTarget("Saturn & Rings (9.5 AU)", p, defaultDist: 12.5f, minDist: 3.5f, maxDist: 100.0f, t);
+        }
+
+        public void FocusOnUranus()
+        {
+            Transform t = FindChildRecursive(stage1SolarSystem, "Uranus");
+            FocusOnTarget("Uranus (19.2 AU · 97.8° tilt)", t != null ? t.position : new Vector3(-29f, 0, 62f), defaultDist: 9.0f, minDist: 3.0f, maxDist: 85.0f, t);
+        }
+
+        public void FocusOnNeptune()
+        {
+            Transform t = FindChildRecursive(stage1SolarSystem, "neptune");
+            FocusOnTarget("Neptune (30.1 AU)", t != null ? t.position : new Vector3(0, 0, 88f), defaultDist: 9.5f, minDist: 3.0f, maxDist: 95.0f, t);
+        }
+
+        public void FocusOnPluto()
+        {
+            Transform t = FindChildRecursive(stage1SolarSystem, "Pluto");
+            FocusOnTarget("Pluto & Kuiper Belt (39.5 AU)", t != null ? t.position : new Vector3(72f, 6.5f, 65f), defaultDist: 7.0f, minDist: 1.6f, maxDist: 140.0f, t);
+        }
+
+        public void FocusOnHalleyComet()
+        {
+            Transform t = SolarSystemExpansion.Instance?.HalleyComet ?? FindChildRecursive(stage1SolarSystem, "Halley_Comet");
+            FocusOnTarget("Halley's Comet (Periodic · 76 yrs)", t != null ? t.position : Vector3.zero, defaultDist: 10.0f, minDist: 2.0f, maxDist: 100.0f, t);
+        }
+
+        public void FocusOnTeslaRoadster()
+        {
+            Transform t = SolarSystemExpansion.Instance?.TeslaRoadster ?? FindChildRecursive(stage1SolarSystem, "Tesla_Roadster_Starman");
+            FocusOnTarget("SpaceX Tesla Roadster (Starman)", t != null ? t.position : new Vector3(-18f, 0, 14f), defaultDist: 4.5f, minDist: 1.0f, maxDist: 110.0f, t);
+            targetPitch = 28.0f;
+            audioController?.PlayBriefing("Tesla");
+        }
+
+        public void FocusOnVoyager1()
+        {
+            Transform t = SolarSystemExpansion.Instance?.Voyager1 ?? FindChildRecursive(stage1SolarSystem, "Voyager_1");
+            FocusOnTarget("Voyager 1 (Interstellar Space)", t != null ? t.position : new Vector3(-95f, 70f, -25f), defaultDist: 8.5f, minDist: 2.2f, maxDist: 240.0f, t);
+            targetPitch = 24.0f;
+            audioController?.PlayBriefing("Voyager");
+        }
+
+        public void FocusOnVoyager2()
+        {
+            Transform t = SolarSystemExpansion.Instance?.Voyager2 ?? FindChildRecursive(stage1SolarSystem, "Voyager_2");
+            FocusOnTarget("Voyager 2 (Interstellar Space)", t != null ? t.position : new Vector3(-62f, -84f, 44f), defaultDist: 8.5f, minDist: 2.2f, maxDist: 240.0f, t);
+            targetPitch = 24.0f;
+            audioController?.PlayBriefing("Voyager");
+        }
+
+        public void FocusOnLagrangeL2()
+        {
+            Transform t = SolarSystemExpansion.Instance?.LagrangeL2Hub ?? FindChildRecursive(stage1SolarSystem, "Sun_Earth_L2_Hub");
+            FocusOnTarget("Sun-Earth L2 Lagrange Hub (1.5M km)", t != null ? t.position : Vector3.zero, defaultDist: 4.8f, minDist: 1.4f, maxDist: 60.0f, t);
+            targetPitch = 22.0f;
+            audioController?.PlayBriefing("JWST");
+        }
+
+        public void FocusOnJWST()
+        {
+            Transform t = SolarSystemExpansion.Instance?.JWST ?? FindChildRecursive(stage1SolarSystem, "James_Webb_Space_Telescope");
+            FocusOnTarget("James Webb Space Telescope (JWST · L2)", t != null ? t.position : Vector3.zero, defaultDist: 1.8f, minDist: 0.55f, maxDist: 30.0f, t);
+            targetPitch = 22.0f;
+            audioController?.PlayBriefing("JWST");
+        }
+
+        public void FocusOnRoman()
+        {
+            Transform t = SolarSystemExpansion.Instance?.Roman ?? FindChildRecursive(stage1SolarSystem, "Nancy_Grace_Roman_Telescope");
+            FocusOnTarget("Nancy Grace Roman Telescope (L2)", t != null ? t.position : Vector3.zero, defaultDist: 1.8f, minDist: 0.55f, maxDist: 30.0f, t);
+            targetPitch = 22.0f;
+            audioController?.PlayBriefing("Roman");
+        }
+
+        public void FocusOnEuclid()
+        {
+            Transform t = SolarSystemExpansion.Instance?.Euclid ?? FindChildRecursive(stage1SolarSystem, "ESA_Euclid_Telescope");
+            FocusOnTarget("ESA Euclid Dark Universe Telescope (L2)", t != null ? t.position : Vector3.zero, defaultDist: 1.8f, minDist: 0.55f, maxDist: 30.0f, t);
+            targetPitch = 22.0f;
+            audioController?.PlayBriefing("Euclid");
+        }
+
+        public void FocusOnGaia()
+        {
+            Transform t = SolarSystemExpansion.Instance?.Gaia ?? FindChildRecursive(stage1SolarSystem, "ESA_Gaia_Observatory");
+            FocusOnTarget("ESA Gaia Astrometry Observatory (L2)", t != null ? t.position : Vector3.zero, defaultDist: 1.8f, minDist: 0.55f, maxDist: 30.0f, t);
+            targetPitch = 22.0f;
+            audioController?.PlayBriefing("Gaia");
+        }
+
+        public void FocusOnSohoDscovr()
+        {
+            Transform t = SolarSystemExpansion.Instance?.SohoDscovr ?? FindChildRecursive(stage1SolarSystem, "SOHO_DSCOVR_L1");
+            FocusOnTarget("SOHO & DSCOVR Solar Observatories (L1)", t != null ? t.position : Vector3.zero, defaultDist: 2.0f, minDist: 0.6f, maxDist: 30.0f, t);
+            targetPitch = 22.0f;
+            audioController?.PlayBriefing("SOHO/DSCOVR");
         }
 
         public void FocusOnOverview()
         {
-            FocusOnTarget("Solar System Overview", Vector3.zero, defaultDist: 220.0f, minDist: 6.0f, maxDist: 420.0f, null);
+            FocusOnTarget("Solar System Overview", Vector3.zero, defaultDist: 225.0f, minDist: 6.0f, maxDist: 450.0f, null);
         }
 
         public void FocusOnSgrA()

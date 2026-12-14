@@ -22,7 +22,7 @@ namespace CosmicZoom
 
         private readonly CosmicConsoleDrawing art = new CosmicConsoleDrawing();
         public CosmicGallery Gallery { get; } = new CosmicGallery();
-        public bool BlocksSceneInput => Gallery.IsOpen || showSettings || showLocationPicker;
+        public bool BlocksSceneInput => Gallery.IsOpen || showSettings || showLocationPicker || showExitConfirm;
         private int overlayEscapeFrame = -1;
         public bool HandledOverlayEscape => overlayEscapeFrame == Time.frameCount;
         private string latitudeText = "", longitudeText = "";
@@ -31,6 +31,7 @@ namespace CosmicZoom
         private int activeRightTab;
         private bool showLocationPicker;
         private bool showSettings;
+        private bool showExitConfirm;
         private bool aboveHorizonOnly = true;
         private Rect header, navigation, instrument, footer, settings;
         private float width, height;
@@ -81,9 +82,11 @@ namespace CosmicZoom
             }
         }
         public void SelectInstrument(int index) { activeRightTab = Mathf.Clamp(index, 0, 2); instrumentScroll = Vector2.zero; if (activeRightTab != 2) showLocationPicker = false; }
-        public void OpenGallery(CelestialObjectData target = null) { showSettings = showLocationPicker = false; engine?.StopTour(); Gallery.Open(target); }
+        public void OpenGallery(CelestialObjectData target = null) { showSettings = showLocationPicker = showExitConfirm = false; engine?.StopTour(); Gallery.Open(target); }
+        public void OpenObservatoryGallery(string mission = "All") { showSettings = showLocationPicker = showExitConfirm = false; engine?.StopTour(); Gallery.OpenObservatoryLibrary(mission); }
         public bool CloseOverlay()
         {
+            if (showExitConfirm) { showExitConfirm = false; return true; }
             if (Gallery.IsOpen) { Gallery.Close(); return true; }
             if (showLocationPicker) { showLocationPicker = false; return true; }
             if (!showSettings) return false;
@@ -100,13 +103,14 @@ namespace CosmicZoom
             navigation = new Rect(22, 116, 242, height - 242);
             instrument = new Rect(width - 384, 116, 362, height - 242);
             footer = new Rect(22, height - 103, width - 44, 83);
-            settings = new Rect(width - 374, 99, 352, 494);
+            settings = new Rect(width - 374, 99, 352, 534);
         }
         private bool OverUI(Vector2 p)
         {
-            if (Gallery.IsOpen) return true;
+            if (Gallery.IsOpen || showExitConfirm) return true;
             if (currentHUDMode == HUDViewMode.Hidden) return new Rect(width - 216, 18, 194, 34).Contains(p);
             if (header.Contains(p) || footer.Contains(p) || (showSettings && settings.Contains(p))) return true;
+            if (currentHUDMode == HUDViewMode.Minimal && !SkyActive && new Rect(42, footer.y - 104, width - 84, 38).Contains(p)) return true;
             if (currentHUDMode != HUDViewMode.Full) return false;
             Rect left = isLeftPanelCollapsed ? new Rect(navigation.x, navigation.y, 134, 34) : navigation;
             Rect right = isRightPanelCollapsed ? new Rect(instrument.xMax - 134, instrument.y, 134, 34) : instrument;
@@ -150,9 +154,8 @@ namespace CosmicZoom
                 }
                 DrawWorldLabels();
                 DrawHeader();
-                // Preferences sit above the science dock; its controls must not click
-                // through to tabs or instruments underneath the drawer.
-                GUI.enabled = oldEnabled && !showSettings;
+                // Preferences / exit confirmation sit above the console; controls underneath must not click through.
+                GUI.enabled = oldEnabled && !showSettings && !showExitConfirm;
                 if (currentHUDMode == HUDViewMode.Full)
                 {
                     if (isLeftPanelCollapsed)
@@ -170,6 +173,7 @@ namespace CosmicZoom
                 DrawFooter();
                 GUI.enabled = oldEnabled;
                 if (showSettings) DrawSettings();
+                if (showExitConfirm) DrawExitConfirm();
             }
             finally { GUI.matrix = old; GUI.enabled = oldEnabled; }
         }
@@ -189,21 +193,23 @@ namespace CosmicZoom
                 art.Text(new Rect(420, 32, width - 1040, 20), SkyActive ? "OBSERVATORY / CELESTIAL VAULT" : $"SECTOR 0{Stage} / {StageNames[Stage - 1].ToUpperInvariant()}", 12, art.Teal);
                 art.Text(new Rect(420, 55, width - 1040, 19), "Explore the scale of the universe", 12, art.Muted);
             }
-            float x = width - 598;
-            if (art.Button(new Rect(x, 36, 132, 36), SkyActive ? "Return to flight [S]" : "Observatory [S]", SkyActive)) ToggleStarryNight();
-            if (art.Button(new Rect(x + 140, 36, 124, 36), currentHUDMode == HUDViewMode.Full ? "View: full [H]" : "View: quiet [H]")) CycleHUDMode();
-            if (art.Button(new Rect(x + 272, 36, 112, 36), "Settings", showSettings)) showSettings = !showSettings;
-            if (art.Button(new Rect(x + 392, 36, 84, 36), "Gallery [G]")) OpenGallery();
-            if (art.Button(new Rect(x + 484, 36, 70, 36), "Exit")) engine?.QuitApplication();
+            float x = width - 608;
+            if (art.Button(new Rect(x, 36, 134, 36), SkyActive ? "Return to flight [S]" : "Observatory [S]", SkyActive)) ToggleStarryNight();
+            if (art.Button(new Rect(x + 142, 36, 126, 36), currentHUDMode == HUDViewMode.Full ? "HUD: full [H]" : "HUD: quiet [H]")) CycleHUDMode();
+            if (art.Button(new Rect(x + 276, 36, 108, 36), "Settings", showSettings)) { showSettings = !showSettings; showExitConfirm = false; }
+            if (art.Button(new Rect(x + 392, 36, 86, 36), "Gallery [G]")) OpenGallery();
+            art.Line(new Vector2(x + 487, 40), new Vector2(x + 487, 68), art.Edge);
+            if (art.Button(new Rect(x + 496, 36, 68, 36), "Exit", showExitConfirm)) { showExitConfirm = !showExitConfirm; showSettings = false; }
         }
 
         private void DrawNavigation()
         {
             if (SkyActive) { DrawSkyNavigation(); return; }
             art.Panel(navigation, "01", "NAVIGATION");
-            if (art.Button(new Rect(navigation.xMax - 38, navigation.y + 12, 26, 26), "-")) isLeftPanelCollapsed = true;
+            if (art.Button(new Rect(navigation.xMax - 42, navigation.y + 10, 32, 32), "−")) isLeftPanelCollapsed = true;
             Rect view = new Rect(navigation.x + 14, navigation.y + 52, navigation.width - 28, navigation.height - 68);
-            navigationScroll = GUI.BeginScrollView(view, navigationScroll, new Rect(0, 0, view.width - 16, 636), false, false);
+            float navContentH = Stage == 1 ? 1230f : 636f;
+            navigationScroll = GUI.BeginScrollView(view, navigationScroll, new Rect(0, 0, view.width - 16, navContentH), false, false);
             float w = view.width - 18;
             art.Text(new Rect(2, 0, w, 17), "CHOOSE A SCALE  /  1-4", 10, art.Muted);
             for (int i = 0; i < 4; i++)
@@ -218,13 +224,42 @@ namespace CosmicZoom
                 if (i < 3) art.Line(new Vector2(16, row.y + 35), new Vector2(16, row.y + 72), art.Edge);
             }
             art.Line(new Vector2(0, 312), new Vector2(w, 312), art.Edge);
-            art.Text(new Rect(2, 330, w, 18), SkyActive ? "TELESCOPE" : "FOCUS A TARGET", 10, art.Amber);
-            if (SkyActive)
-                art.Text(new Rect(2, 358, w, 100), "Choose a catalog target in the Sky instrument, then aim the telescope. Drag the open sky to look around.", 13, art.Muted);
+            if (Stage == 1)
+            {
+                art.Text(new Rect(2, 326, w, 18), "EARTH ORBIT & SATELLITES", 10, art.Teal);
+                if (art.Button(new Rect(0, 348, w, 34), "Earth & Satellites  [E]", engine != null && engine.IsViewingEarthSystem)) engine?.FocusOnEarthOrbit();
+                if (art.Button(new Rect(0, 388, (w - 6) / 2, 32), "ISS  [I]")) engine?.FocusOnISS();
+                if (art.Button(new Rect((w + 6) / 2, 388, (w - 6) / 2, 32), "Starlink")) engine?.FocusOnStarlink();
+                if (art.Button(new Rect(0, 426, (w - 6) / 2, 32), "Moon")) engine?.FocusOnMoon();
+                if (art.Button(new Rect((w + 6) / 2, 426, (w - 6) / 2, 32), "Overview")) engine?.FocusOnOverview();
+
+                art.Text(new Rect(2, 472, w, 18), "LAGRANGE TELESCOPES (L1 / L2)", 10, art.Amber);
+                if (art.Button(new Rect(0, 494, w, 32), "L2 Observatory Hub  [L]", engine != null && engine.IsViewingLagrangeSystem)) engine?.FocusOnLagrangeL2();
+                if (art.Button(new Rect(0, 532, (w - 6) / 2, 32), "JWST  [J]")) engine?.FocusOnJWST();
+                if (art.Button(new Rect((w + 6) / 2, 532, (w - 6) / 2, 32), "Roman")) engine?.FocusOnRoman();
+                if (art.Button(new Rect(0, 570, (w - 6) / 2, 32), "Euclid")) engine?.FocusOnEuclid();
+                if (art.Button(new Rect((w + 6) / 2, 570, (w - 6) / 2, 32), "Gaia")) engine?.FocusOnGaia();
+                if (art.Button(new Rect(0, 608, (w - 6) / 2, 32), "SOHO / L1")) engine?.FocusOnSohoDscovr();
+                if (art.Button(new Rect((w + 6) / 2, 608, (w - 6) / 2, 32), "Images ↗")) OpenObservatoryGallery("All");
+
+                art.Text(new Rect(2, 654, w, 18), "DEEP SPACE MISSIONS", 10, art.Amber);
+                if (art.Button(new Rect(0, 676, w, 32), "Tesla Roadster  [X]")) engine?.FocusOnTeslaRoadster();
+                if (art.Button(new Rect(0, 714, (w - 6) / 2, 32), "Voyager 1  [V]")) engine?.FocusOnVoyager1();
+                if (art.Button(new Rect((w + 6) / 2, 714, (w - 6) / 2, 32), "Voyager 2")) engine?.FocusOnVoyager2();
+
+                art.Text(new Rect(2, 760, w, 18), "PLANETS & BELTS", 10, art.Amber);
+                string[] solarTargets = { "Sun", "Mercury", "Venus", "Earth", "Mars", "Asteroid Belt", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto / Kuiper", "Halley Comet" };
+                for (int i = 0; i < solarTargets.Length; i++)
+                {
+                    Rect r = new Rect((i % 2) * (w / 2 + 2), 782 + (i / 2) * 38, w / 2 - 3, 32);
+                    if (art.Button(r, solarTargets[i])) FocusTarget(i);
+                }
+                art.Text(new Rect(2, 1020, w, 140), "All 8 planets, Asteroid & Kuiper Belts, Earth LEO/MEO/GEO satellites, Sun-Earth L1/L2 telescopes (JWST, Roman, Euclid, Gaia, SOHO), Tesla Roadster & Voyager 1/2.", 12, art.Muted);
+            }
             else
             {
-                string[] names = Stage == 1 ? new[] { "Sun", "Earth", "Jupiter", "Saturn", "Overview" } :
-                    Stage == 2 ? new[] { "Galactic core", "Orion Spur", "Galaxy overview", "Solar system" } : Stage == 3 ? new[] { "Milky Way", "Andromeda", "Triangulum", "Group overview" } : new[] { "Web filaments", "Particle horizon" };
+                art.Text(new Rect(2, 330, w, 18), "FOCUS A TARGET", 10, art.Amber);
+                string[] names = Stage == 2 ? new[] { "Galactic core", "Orion Spur", "Galaxy overview", "Solar system" } : Stage == 3 ? new[] { "Milky Way", "Andromeda", "Triangulum", "Group overview" } : new[] { "Web filaments", "Particle horizon" };
                 for (int i = 0; i < names.Length; i++)
                 {
                     Rect r = new Rect((i % 2) * (w / 2 + 2), 358 + (i / 2) * 40, w / 2 - 3, 34);
@@ -240,8 +275,13 @@ namespace CosmicZoom
             engine.StopTour();
             if (Stage == 1)
             {
-                Action[] actions = { engine.FocusOnSun, engine.FocusOnEarth, engine.FocusOnJupiter, engine.FocusOnSaturn, engine.FocusOnOverview };
-                actions[i]();
+                Action[] actions =
+                {
+                    engine.FocusOnSun, engine.FocusOnMercury, engine.FocusOnVenus, engine.FocusOnEarth,
+                    engine.FocusOnMars, engine.FocusOnAsteroidBelt, engine.FocusOnJupiter, engine.FocusOnSaturn,
+                    engine.FocusOnUranus, engine.FocusOnNeptune, engine.FocusOnPluto, engine.FocusOnHalleyComet
+                };
+                if (i >= 0 && i < actions.Length) actions[i]();
             }
             else if (Stage == 2) { if (i == 0) engine.FocusOnSgrA(); else if (i == 1) engine.FocusOnOrionSpur(); else if (i == 2) engine.FocusOnMilkyWay(); else engine.ReturnToSolarSystem(); }
             else if (Stage == 3) { if (i == 0) engine.FocusOnLocalMilkyWay(); else if (i == 1) engine.FocusOnAndromeda(); else if (i == 2) engine.FocusOnTriangulum(); else engine.FocusOnLocalGroup(); }
@@ -251,7 +291,7 @@ namespace CosmicZoom
         private void DrawInstrument()
         {
             art.Panel(instrument, "02", SkyActive ? "SKY CATALOG" : "SCIENCE INSTRUMENTS");
-            if (art.Button(new Rect(instrument.xMax - 38, instrument.y + 12, 26, 26), "-")) isRightPanelCollapsed = true;
+            if (art.Button(new Rect(instrument.xMax - 42, instrument.y + 10, 32, 32), "−")) isRightPanelCollapsed = true;
             string[] tabs = { "Light transit", "Craft", "Sky" };
             if (!SkyActive)
                 for (int i = 0; i < 3; i++)
@@ -315,7 +355,7 @@ namespace CosmicZoom
         private void DrawSkyNavigation()
         {
             art.Panel(navigation, "01", "LOOK AROUND");
-            if (art.Button(new Rect(navigation.xMax - 38, navigation.y + 12, 26, 26), "-")) isLeftPanelCollapsed = true;
+            if (art.Button(new Rect(navigation.xMax - 42, navigation.y + 10, 32, 32), "−")) isLeftPanelCollapsed = true;
             Rect view = new Rect(navigation.x + 14, navigation.y + 52, navigation.width - 28, navigation.height - 68);
             navigationScroll = GUI.BeginScrollView(view, navigationScroll, new Rect(0, 0, view.width - 16, 632), false, false);
             float w = view.width - 18;
@@ -445,13 +485,152 @@ namespace CosmicZoom
             art.Text(new Rect(left, 155, right - left, 34), SkyActive ? $"{messierCatalog.ViewDirection} / {messierCatalog.ViewAltitude:+0;-0}°" : StageNames[Stage - 1], 27, art.Ink);
             art.Line(new Vector2(left, 204), new Vector2(left + 52, 204), art.Amber, 2);
             float y = footer.y - 63;
-            art.Text(new Rect(left, y, right - left, 20), SkyActive ? $"Bearing {messierCatalog.ViewAzimuth:000}°  /  Field of view {messierCatalog.ViewFieldOfView:0}°" : engine != null ? engine.currentTargetName : "Survey camera", 13, art.Ink);
+            if (currentHUDMode == HUDViewMode.Minimal && !SkyActive)
+            {
+                float qx = left;
+                float qy = y - 38;
+                if (Stage == 1)
+                {
+                    (string label, Action act)[] quickStage1 =
+                    {
+                        ("Earth [E]", () => engine?.FocusOnEarthOrbit()),
+                        ("ISS [I]", () => engine?.FocusOnISS()),
+                        ("Starlink", () => engine?.FocusOnStarlink()),
+                        ("Asteroid Belt", () => engine?.FocusOnAsteroidBelt()),
+                        ("Tesla [X]", () => engine?.FocusOnTeslaRoadster()),
+                        ("Voyager 1 [V]", () => engine?.FocusOnVoyager1()),
+                        ("Overview", () => engine?.FocusOnOverview())
+                    };
+                    for (int i = 0; i < quickStage1.Length; i++)
+                    {
+                        float pillW = Mathf.Min(128f, Mathf.Max(80f, quickStage1[i].label.Length * 8.2f + 22f));
+                        if (qx + pillW > right) break;
+                        if (art.Button(new Rect(qx, qy, pillW, 30), quickStage1[i].label)) { engine?.StopTour(); quickStage1[i].act(); }
+                        qx += pillW + 8f;
+                    }
+                }
+                else
+                {
+                    string[] quickTargets = Stage == 2 ? new[] { "Galactic core", "Orion Spur", "Galaxy overview", "Solar system" } :
+                        Stage == 3 ? new[] { "Milky Way", "Andromeda", "Triangulum", "Group overview" } :
+                        new[] { "Web filaments", "Particle horizon" };
+                    for (int i = 0; i < quickTargets.Length; i++)
+                    {
+                        float pillW = Mathf.Min(126f, Mathf.Max(82f, quickTargets[i].Length * 8.5f + 24f));
+                        if (qx + pillW > right) break;
+                        if (art.Button(new Rect(qx, qy, pillW, 30), quickTargets[i])) FocusTarget(i);
+                        qx += pillW + 8f;
+                    }
+                }
+            }
+            string readoutLine = SkyActive
+                ? $"Bearing {messierCatalog.ViewAzimuth:000}°  /  Field of view {messierCatalog.ViewFieldOfView:0}°"
+                : engine != null ? engine.currentTargetName : "Survey camera";
+            if (!SkyActive && engine != null && Stage == 1)
+            {
+                if (engine.currentTargetName.Contains("Tesla"))
+                    readoutLine += "  ·  " + SolarSystemExpansion.GetTeslaRoadsterTelemetry(activeUnitSystem);
+                else if (engine.currentTargetName.Contains("Voyager 1"))
+                    readoutLine += "  ·  " + SolarSystemExpansion.GetVoyager1Telemetry(activeUnitSystem);
+                else if (engine.currentTargetName.Contains("Voyager 2"))
+                    readoutLine += "  ·  " + SolarSystemExpansion.GetVoyager2Telemetry(activeUnitSystem);
+            }
+            art.Text(new Rect(left, y, right - left, 22), readoutLine, 13, art.Ink);
+            DrawMissionBriefingCard(left, right, y);
             art.Text(new Rect(left, y + 27, right - left, 20), SkyActive ? "DRAG / LOOK     SCROLL / ZOOM     R / HORIZON" : "DRAG / ORBIT     SCROLL / INSPECT     R / RESET", 10, art.Muted);
+        }
+
+        private void DrawMissionBriefingCard(float left, float right, float readoutY)
+        {
+            if (SkyActive || engine == null || Stage != 1) return;
+            string t = engine.currentTargetName ?? "";
+            string key = null, title = null, body = null, galleryMission = null;
+
+            if (t.Contains("Webb") || t.Contains("L2 Lagrange"))
+            {
+                key = "JWST"; galleryMission = "JWST";
+                title = "JAMES WEBB SPACE TELESCOPE  ·  SUN-EARTH L2 (1.5M KM)";
+                body = "6.5m gold-coated beryllium mirror behind a 5-layer sunshield operating near -233°C to image the earliest galaxies, star nurseries, and exoplanet atmospheres.";
+            }
+            else if (t.Contains("Roman"))
+            {
+                key = "Roman"; galleryMission = "Roman";
+                title = "NANCY GRACE ROMAN TELESCOPE  ·  SUN-EARTH L2";
+                body = "2.4m mirror with 100x Hubble's field of view — built to map billions of galaxies, measure dark energy, and test a starlight-blocking exoplanet coronagraph.";
+            }
+            else if (t.Contains("Euclid"))
+            {
+                key = "Euclid"; galleryMission = "Euclid";
+                title = "ESA EUCLID TELESCOPE  ·  SUN-EARTH L2";
+                body = "Wide-field visible & near-infrared dark-universe surveyor creating the largest 3D map of billions of galaxies across 10 billion years of cosmic history.";
+            }
+            else if (t.Contains("Gaia"))
+            {
+                key = "Gaia"; galleryMission = "Gaia";
+                title = "ESA GAIA OBSERVATORY  ·  SUN-EARTH L2";
+                body = "Dual astrometric telescopes behind a 10m circular sunshield charting the exact positions, distances, and 3D motions of nearly 2 billion Milky Way stars.";
+            }
+            else if (t.Contains("SOHO"))
+            {
+                key = "SOHO/DSCOVR"; galleryMission = "SOHO/DSCOVR";
+                title = "SOHO & DSCOVR  ·  SUN-EARTH L1 (1.5M KM SUNWARD)";
+                body = "Permanent sentinels between Earth and the Sun: SOHO monitors solar flares and comets while DSCOVR images the full sunlit Earth every 2 hours.";
+            }
+            else if (t.Contains("Tesla"))
+            {
+                key = "Tesla";
+                title = "SPACEX TESLA ROADSTER ('STARMAN')  ·  HELIOCENTRIC ORBIT";
+                body = "Launched Feb 6, 2018 on Falcon Heavy's maiden flight. Loops the Sun every 557 days from Earth's orbit (0.99 AU) out past Mars (1.66 AU).";
+            }
+            else if (t.Contains("Voyager"))
+            {
+                key = "Voyager";
+                title = "VOYAGER 1 & 2  ·  INTERSTELLAR SPACE (LAUNCHED 1977)";
+                body = "Humanity's farthest probes beyond the heliopause (>15 km/s). Radio signals take nearly a full day at light speed, carrying the Golden Record into the galaxy.";
+            }
+            else if (t.Contains("Earth") || t.Contains("ISS") || t.Contains("Starlink"))
+            {
+                key = "Earth";
+                title = "EARTH ORBITAL SHELL  ·  LEO / MEO / GEO";
+                body = "ISS (408 km) & SpaceX Starlink (550 km) race around Earth every 90 min, surrounded by Hubble, Polar weather sats, GPS (20,200 km), and GEO (35,786 km).";
+            }
+            if (key == null) return;
+
+            float cardW = Mathf.Min(450f, right - left);
+            if (cardW < 280f) return;
+            float cardH = 128f;
+            float baseOffset = currentHUDMode == HUDViewMode.Minimal ? 44f : 12f;
+            Rect card = new Rect(left, readoutY - cardH - baseOffset, cardW, cardH);
+            art.Round(card, new Color(0.022f, 0.038f, 0.048f, 0.92f));
+            art.Line(new Vector2(card.x + 10, card.y + 1), new Vector2(card.xMax - 10, card.y + 1), art.Amber, 2);
+            art.Text(new Rect(card.x + 14, card.y + 10, cardW - 28, 18), title, 10, art.Amber, bold: true);
+            art.Text(new Rect(card.x + 14, card.y + 30, cardW - 28, 52), body, 11, art.Ink);
+
+            float btnY = card.yMax - 38f;
+            bool playing = audioController != null && audioController.IsNarrationPlaying;
+            float audioBtnW = galleryMission != null ? 156f : 184f;
+            if (art.Button(new Rect(card.x + 14, btnY, audioBtnW, 28), playing ? "Stop audio briefing" : "Play audio briefing", playing))
+            {
+                if (playing) audioController?.StopNarration();
+                else audioController?.PlayBriefing(key, force: true);
+            }
+            if (galleryMission != null)
+            {
+                if (art.Button(new Rect(card.x + 14 + audioBtnW + 10, btnY, cardW - audioBtnW - 38, 28), $"View {galleryMission} Images  ↗", primary: true))
+                {
+                    OpenObservatoryGallery(galleryMission);
+                }
+            }
         }
         private void DrawWorldLabels()
         {
             if (Camera.main == null) return;
-            if (!SkyActive) { DrawGalaxyLabels(); return; }
+            if (!SkyActive)
+            {
+                if (Stage == 1) DrawSolarSystemLabels();
+                else DrawGalaxyLabels();
+                return;
+            }
             DrawHorizonLabels();
             skyLabelBounds.Clear();
             // Reserve the selected target first; crowded neighbors remain selectable in the catalog.
@@ -503,6 +682,55 @@ namespace CosmicZoom
             Layout();
             return !BlocksSceneInput && engine != null && Stage == 2 && GalaxyLabel(engine.SolarBeacon, out _, out Rect rect)
                 && rect.Contains(new Vector2(screenPoint.x, Screen.height - screenPoint.y) / InterfaceScale);
+        }
+
+        private void DrawSolarSystemLabels()
+        {
+            if (engine == null || BlocksSceneInput || currentHUDMode == HUDViewMode.Hidden) return;
+            var exp = SolarSystemExpansion.Instance;
+            if (exp == null) return;
+
+            skyLabelBounds.Clear();
+            if (engine.IsViewingLagrangeSystem)
+            {
+                DrawSolarCallout(exp.JWST, "JAMES WEBB (JWST)", "Sun-Earth L2 · Infrared flagship", engine.FocusOnJWST, highlight: true);
+                DrawSolarCallout(exp.Roman, "NANCY GRACE ROMAN", "Sun-Earth L2 · 100x Hubble FoV", engine.FocusOnRoman, highlight: true);
+                DrawSolarCallout(exp.Euclid, "ESA EUCLID", "Sun-Earth L2 · Dark Universe survey", engine.FocusOnEuclid);
+                DrawSolarCallout(exp.Gaia, "ESA GAIA", "Sun-Earth L2 · 1.8B star astrometry", engine.FocusOnGaia);
+                DrawSolarCallout(exp.SohoDscovr, "SOHO & DSCOVR (L1)", "Sun-Earth L1 · Solar & Earth watch", engine.FocusOnSohoDscovr);
+            }
+            else if (engine.IsViewingEarthSystem)
+            {
+                DrawSolarCallout(exp.ISS, "ISS / LEO 408 KM", "51.6° incl · Space Station", engine.FocusOnISS, highlight: true);
+                DrawSolarCallout(exp.StarlinkLead, "SPACEX STARLINK", "LEO 550 km · 53° shells & train", engine.FocusOnStarlink);
+                DrawSolarCallout(exp.Hubble, "HUBBLE TELESCOPE", "LEO 540 km · 28.5° incl", null);
+                DrawSolarCallout(exp.GPSLead, "GPS / MEO 20,200 KM", "55° navigation planes", null);
+                DrawSolarCallout(exp.GEOLead, "GEOSTATIONARY BELT", "GEO 35,786 km · Equatorial", null);
+                DrawSolarCallout(exp.Moon, "THE MOON", "384,400 km · Natural satellite", engine.FocusOnMoon);
+                DrawSolarCallout(exp.LagrangeL2Hub, "L2 TELESCOPES (JWST)", "1.5M km · JWST, Roman, Euclid, Gaia", engine.FocusOnLagrangeL2, highlight: true);
+            }
+            else
+            {
+                DrawSolarCallout(exp.LagrangeL2Hub, "L2 TELESCOPES (JWST)", "JWST, Roman, Euclid & Gaia at L2", engine.FocusOnLagrangeL2, highlight: true);
+                DrawSolarCallout(exp.TeslaRoadster, "TESLA ROADSTER", SolarSystemExpansion.GetTeslaRoadsterTelemetry(activeUnitSystem), engine.FocusOnTeslaRoadster, highlight: true);
+                DrawSolarCallout(exp.Voyager1, "VOYAGER 1", SolarSystemExpansion.GetVoyager1Telemetry(activeUnitSystem), engine.FocusOnVoyager1, highlight: true);
+                DrawSolarCallout(exp.Voyager2, "VOYAGER 2", SolarSystemExpansion.GetVoyager2Telemetry(activeUnitSystem), engine.FocusOnVoyager2);
+                DrawSolarCallout(exp.Ceres, "ASTEROID BELT", "2.2–3.2 AU · Mars to Jupiter", engine.FocusOnAsteroidBelt);
+                DrawSolarCallout(exp.HalleyComet, "HALLEY'S COMET", "Periodic comet · 76-year orbit", engine.FocusOnHalleyComet);
+            }
+        }
+
+        private void DrawSolarCallout(Transform target, string title, string subtitle, Action focus, bool highlight = false)
+        {
+            if (!GalaxyLabel(target, out Vector2 p, out Rect label)) return;
+            foreach (Rect used in skyLabelBounds) if (used.Overlaps(label)) return;
+            skyLabelBounds.Add(label);
+            art.Arc(p, highlight ? 8 : 5, 0, 360, highlight ? art.Amber : art.Teal, 2);
+            float textX = label.x < p.x - 30 ? label.x + 8 : p.x + 22;
+            art.Round(new Rect(textX - 8, label.y + 1, 214, 54), new Color(.015f, .027f, .032f, .88f));
+            art.Text(new Rect(textX, label.y + 4, 198, 19), title, 11, highlight ? art.Amber : art.Teal, bold: true);
+            art.Text(new Rect(textX, label.y + 24, 198, 28), subtitle, 10, art.Ink);
+            if (focus != null && GUI.Button(label, GUIContent.none, GUIStyle.none)) { engine.StopTour(); focus(); }
         }
 
         private void DrawGalaxyLabels()
@@ -558,23 +786,34 @@ namespace CosmicZoom
                 art.Text(new Rect(x0, footer.y + 12, 280, 17), "OBSERVATORY / HORIZON VIEW", 10, art.Teal);
                 art.Text(new Rect(x0, footer.y + 39, 350, 25), "Arrow keys to pan · S to return to flight", 12, art.Ink);
                 float x1 = footer.xMax - 558;
+                bool leftSkyOpen = currentHUDMode == HUDViewMode.Full && !isLeftPanelCollapsed;
                 if (art.Button(new Rect(x1, y0, 100, 36), "Zoom out −")) messierCatalog.ZoomView(10);
                 if (art.Button(new Rect(x1 + 108, y0, 100, 36), "Zoom in +")) messierCatalog.ZoomView(-10);
-                if (art.Button(new Rect(x1 + 222, y0, 156, 36), "Horizon overview [R]", primary: true)) messierCatalog.ResetSkyView();
+                if (art.Button(new Rect(x1 + 222, y0, 156, 36), "Horizon overview [R]", primary: !leftSkyOpen)) messierCatalog.ResetSkyView();
                 if (art.Button(new Rect(x1 + 388, y0, 152, 36), "Return to flight [S]")) ToggleStarryNight();
                 return;
             }
             art.Round(footer, new Color(0.025f, 0.038f, 0.048f, 0.97f));
             float x = footer.x + 18;
-            art.Text(new Rect(x, footer.y + 12, 310, 16), "SURVEY SCALE / SELECT A SECTOR", 10, art.Muted);
-            string[] labels = { "01  SOL", "02  GALAXY", "03  GROUP", "04  WEB" };
-            for (int i = 0; i < 4; i++)
-                if (art.Button(new Rect(x + i * 91, footer.y + 36, 85, 32), labels[i], Stage == i + 1 && !SkyActive)) engine?.JumpToStage(i + 1);
+            bool leftNavOpen = currentHUDMode == HUDViewMode.Full && !isLeftPanelCollapsed;
+            bool rightTransitOpen = currentHUDMode == HUDViewMode.Full && !isRightPanelCollapsed && activeRightTab == 0;
+            if (!leftNavOpen)
+            {
+                art.Text(new Rect(x, footer.y + 12, 310, 16), "SURVEY SCALE / SELECT A SECTOR", 10, art.Muted);
+                string[] labels = { "01  SOL", "02  GALAXY", "03  GROUP", "04  WEB" };
+                for (int i = 0; i < 4; i++)
+                    if (art.Button(new Rect(x + i * 91, footer.y + 36, 85, 32), labels[i], Stage == i + 1 && !SkyActive)) engine?.JumpToStage(i + 1);
+            }
+            else
+            {
+                art.Text(new Rect(x, footer.y + 18, 340, 18), $"ACTIVE SECTOR  /  0{Stage} {StageNames[Stage - 1].ToUpperInvariant()}", 11, art.Teal);
+                art.Text(new Rect(x, footer.y + 42, 360, 20), StageSpans[Stage - 1], 12, art.Muted);
+            }
             float right = footer.xMax - 18;
             if (art.Button(new Rect(right - 122, footer.y + 25, 122, 38), "Reset view [R]")) engine?.ResetCamera();
             bool touring = engine != null && engine.isTourActive;
             if (art.Button(new Rect(right - 258, footer.y + 25, 128, 38), touring ? "Stop tour [T]" : "Guided tour [T]", touring)) engine?.ToggleTour();
-            if (art.Button(new Rect(right - 414, footer.y + 25, 148, 38), "Light pulse [Space]", primary: true, enabled: !SkyActive)) engine?.FirePulse();
+            if (art.Button(new Rect(right - 414, footer.y + 25, 148, 38), "Light pulse [Space]", primary: !rightTransitOpen, enabled: !SkyActive)) engine?.FirePulse();
             if (width > 1510)
             {
                 float tx = x + 394;
@@ -584,9 +823,16 @@ namespace CosmicZoom
         }
         private void DrawSettings()
         {
+            if (Event.current.type == EventType.MouseDown && !settings.Contains(Event.current.mousePosition) && !header.Contains(Event.current.mousePosition))
+            {
+                showSettings = false;
+                Event.current.Use();
+                return;
+            }
             bool previousContrast = art.HighContrast;
             art.HighContrast = true;
             art.Panel(settings, "03", "PREFERENCES");
+            if (art.Button(new Rect(settings.xMax - 42, settings.y + 10, 32, 32), "×")) { showSettings = false; art.HighContrast = previousContrast; return; }
             art.HighContrast = previousContrast;
             float x = settings.x + 16, y = settings.y + 54, w = settings.width - 32;
             string units = activeUnitSystem == UnitSystem.Kilometers ? "Metric" : activeUnitSystem == UnitSystem.Miles ? "Miles" : "Dual";
@@ -614,6 +860,22 @@ namespace CosmicZoom
                 if (!Mathf.Approximately(volume, audioController.musicTargetVolume)) audioController.SetMusicVolume(volume);
             }
             if (art.Button(new Rect(x, y + 390, w, 32), "Help & field guide [F1]")) OpenHelp();
+            bool startEarth = engine != null && engine.startWithEarth;
+            if (art.Button(new Rect(x, y + 430, w, 32), startEarth ? "Start view: Earth orbit" : "Start view: Solar system", startEarth))
+            {
+                engine?.SetStartWithEarth(!startEarth);
+            }
+        }
+
+        private void DrawExitConfirm()
+        {
+            art.Fill(new Rect(0, 0, width, height), new Color(0.005f, 0.012f, 0.018f, 0.72f));
+            Rect modal = new Rect((width - 360f) * 0.5f, (height - 172f) * 0.5f, 360f, 172f);
+            art.Panel(modal, "00", "EXIT ASTRONAUTICA");
+            art.Text(new Rect(modal.x + 22, modal.y + 58, modal.width - 44, 42), "Close the deep space survey console and exit to desktop?", 13, art.Ink);
+            float bw = (modal.width - 56f) * 0.5f;
+            if (art.Button(new Rect(modal.x + 22, modal.yMax - 54, bw, 36), "Cancel  [Esc]")) showExitConfirm = false;
+            if (art.Button(new Rect(modal.x + 34 + bw, modal.yMax - 54, bw, 36), "Exit app", primary: true)) engine?.QuitApplication();
         }
 
         public static string HelpPath => System.IO.Path.Combine(Application.streamingAssetsPath, "Help/index.html");

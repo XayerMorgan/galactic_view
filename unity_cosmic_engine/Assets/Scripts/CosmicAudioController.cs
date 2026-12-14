@@ -10,6 +10,8 @@ namespace CosmicZoom
     {
         [SerializeField] private AudioSource narrationSource, musicSourceA, musicSourceB, sfxSource;
         public AudioClip narrationStage1, narrationStage2, narrationStage3, narrationStage4;
+        public AudioClip briefingJWST, briefingRoman, briefingEuclid, briefingGaia, briefingSohoL1;
+        public AudioClip briefingTesla, briefingVoyager, briefingEarthOrbit;
         public AudioClip acousticMovement1, acousticMovement2, acousticMovement3, soothingAcoustic;
         public AudioClip[] additionalMusic = Array.Empty<AudioClip>();
         public string[] additionalMusicTitles = Array.Empty<string>();
@@ -186,6 +188,27 @@ namespace CosmicZoom
             AudioClip clip = stageIndex == 1 ? narrationStage1 : stageIndex == 2 ? narrationStage2 : stageIndex == 3 ? narrationStage3 : stageIndex == 4 ? narrationStage4 : null;
             if (clip == null) return;
             CurrentPlayingStage = stageIndex;
+            narrationSource.Stop();
+            narrationSource.clip = clip;
+            narrationSource.Play();
+        }
+        public void PlayBriefing(string key, bool force = false)
+        {
+            if (IsAudioMuted || (!force && !IsNarratorAutoPlay)) return;
+            AudioClip clip = key switch
+            {
+                "JWST" => briefingJWST,
+                "Roman" => briefingRoman,
+                "Euclid" => briefingEuclid,
+                "Gaia" => briefingGaia,
+                "SOHO/DSCOVR" => briefingSohoL1,
+                "Tesla" => briefingTesla,
+                "Voyager" => briefingVoyager,
+                "Earth" => briefingEarthOrbit,
+                _ => null
+            };
+            if (clip == null) return;
+            CurrentPlayingStage = 0;
             narrationSource.Stop();
             narrationSource.clip = clip;
             narrationSource.Play();
