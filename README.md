@@ -1,12 +1,21 @@
 # Astronautica / Cosmic Explorer
 
-A native Windows Unity application for exploring four cosmic scales, comparing constant-speed travel times, and browsing a local celestial catalog. The interface is an original spacecraft survey console, with open views, restrained amber and teal instruments, and curved navigation marks.
+> **Open-Source Public-Service Desktop Planetarium & Space Observatory** — MIT-licensed, 100% offline-ready, privacy-preserving Windows application.
 
-**[Download the Windows installer or portable ZIP](https://github.com/XayerMorgan/galactic_view/releases/latest)** · **[User guide](docs/USER_GUIDE.md)** · **[Build from source](docs/BUILDING.md)**
+A native Windows Unity 6 application for exploring four cosmic scales—from **Earth Orbit & Lagrange Point Space Telescopes** to the **full Solar System**, **Milky Way**, **Local Group**, and **Cosmic Web**—complete with spoken audio briefings, live offline mission tracking, a 122-object Messier/deep-sky gallery, and a 20-image NASA/ESA Space Telescope library.
 
-Windows 10 (21H1+) / 11, x64, with DirectX 11-capable graphics. All 122 gallery photographs, the nine-track soundtrack and help are bundled for offline use. The installer works per-user without administrator access and includes Start menu shortcuts and an uninstaller. The initial release is unsigned; SHA256 checksums accompany the downloads.
+**[Download the Windows installer or portable ZIP](https://github.com/XayerMorgan/galactic_view/releases/latest)** · **[Offline Field Guide](unity_cosmic_engine/Assets/StreamingAssets/Help/index.html)** · **[User guide](docs/USER_GUIDE.md)** · **[Build from source](docs/BUILDING.md)**
 
-Original code and documentation are **MIT licensed**; [third-party notices](THIRD_PARTY_NOTICES.md) cover telescope imagery, catalog data, generated audio, artwork and Unity separately.
+Windows 10 (21H1+) / 11, x64, with DirectX 11-capable graphics. All **122 deep-sky photographs**, **20 NASA/ESA/STScI/NOAA space telescope images**, **8 ElevenLabs spoken mission briefings**, **nine-track soundtrack**, and the **illustrated offline Help guide (`F1`)** are bundled for offline use. The installer works per-user without administrator access and includes Start menu shortcuts and an uninstaller.
+
+Original code and documentation are **MIT licensed**; [third-party notices](THIRD_PARTY_NOTICES.md) cover telescope imagery, catalog data, planetary maps, generated audio, artwork and Unity separately.
+
+## Quick Start for Your Collection
+
+1. **Install or Extract:** Download the latest release installer (`Astronautica-*-Setup.exe`) or portable ZIP from [GitHub Releases](https://github.com/XayerMorgan/galactic_view/releases/latest), or build locally from source.
+2. **Launch:** Run **Astronautica** from the Start menu, double-click `CosmicZoomEngine.lnk`, or run `START_COSMIC_ZOOM.bat`.
+3. **Prefer starting at Earth Orbit?** Open **Settings (`03 PREFERENCES`) → `Start view: Earth orbit`** to launch directly into Earth, the ISS, Starlink, Hubble, GPS, and the Geostationary Belt.
+4. **Offline Help Anytime:** Press **`F1`** (or **Settings → Help & field guide**) to open the full offline field guide in your browser.
 
 ![The offline telescope gallery](visual_tests/interface-repair/gallery_1920.png)
 
@@ -22,20 +31,23 @@ This repository currently contains a **Unity desktop app**, not the browser/WebG
 
 | Control | Action |
 | --- | --- |
-| 1–4 / navigation sectors | Select solar system, Milky Way, local group, or cosmic web |
+| 1–4 / navigation sectors | Select Solar System, Milky Way, Local Group, or Cosmic Web |
+| **E** / **I** | Jump to **Earth Orbit & Satellites** (ISS, Starlink, Hubble, GPS, GEO, Moon) / lock onto **ISS** |
+| **L** / **J** | Jump to **Sun–Earth L2 Lagrange Hub** / lock onto **James Webb Space Telescope (JWST)** |
+| **X** / **V** | Track **SpaceX Tesla Roadster ("Starman")** / **Voyager 1** in interstellar space |
 | Left or right drag in the viewport | Orbit a target; look around in the observatory |
 | Mouse wheel in the viewport | Inspect closer/farther; adjust telescope field of view |
 | Arrow keys | Orbit / look around |
-| Target buttons in Navigation | Track a body, galaxy, or overview |
+| Target buttons in Navigation | Track any planet, belt, satellite, Lagrange telescope, or deep-space probe |
 | R | Reset the current sector, or restore the sky horizon overview |
 | Space | Emit / restart an illustrative light pulse |
 | T | Start / stop the narrated tour |
-| S | Enter / leave the observatory |
-| G / Gallery | Open the offline telescope image gallery |
-| F1 / Settings → Help & field guide | Open the offline user guide in your browser |
-| H | Cycle full, quiet, and cinematic views |
-| U | Cycle metric, miles, and dual units |
-| Escape | Close the gallery/preferences, return from observatory, or exit the app |
+| S | Enter / leave the local-sky observatory |
+| G / Gallery | Open the offline **Deep Sky Gallery** & **Space Telescopes (L1/L2)** image library |
+| F1 / Settings → Help & field guide | Open the offline illustrated field guide in your browser |
+| H | Cycle full, quiet, and cinematic (hidden) HUD views |
+| U | Cycle metric (km), miles, and dual units |
+| Escape | Close overlays, return from observatory, or open Exit confirmation |
 
 Settings contains text scale, contrast, units, narration, and a nine-track music player with pause, next, shuffle, volume, and global mute. Five new three-minute space instrumentals join the original four acoustic tracks. The new suite is normalized to approximately -20 LUFS with protected peaks; music streams from disk, crossfades between tracks, and ducks beneath narration. Side instruments can collapse. Both docks scroll when their contents exceed the available height. Scrolling or dragging a dock does not move the camera.
 
@@ -47,7 +59,10 @@ The Sky tab lets you browse without entering the observatory. **Observatory [S]*
 
 The highlights are the North America, Helix, Carina, Western Veil, Bubble, Rosette and Tarantula nebulae, NGC 2392, 47 Tucanae, Omega Centauri, Centaurus A and NGC 869 in the Double Cluster. Telescope photographs can show a detail or surrounding field. M102 uses the traditional, historically disputed NGC 5866 identification. The image collection is separate from the schematic 3D Local Group.
 
-- **Solar system:** Sun, Earth, Jupiter, Saturn and Neptune. The span is Neptune's **orbital diameter** (60.14 AU), not the Sun-to-Neptune radius. Body sizes and orbital spacing are schematic.
+- **Solar system (all 8 planets + belts + missions):** Sun, Mercury, Venus (retrograde spin), Earth (+ Moon), Mars (with polar caps), Main Asteroid Belt (1,600 3D rocky asteroids + Ceres), oblate Jupiter (with its authentic 2K equirectangular Great Red Spot / "Eye of Jupiter" + Galilean moons Io, Europa, Ganymede, Callisto), oblate Saturn (with its own pale golden-butterscotch bands, Titan, and radial alpha rings featuring the Cassini Division and Encke Gap), Uranus (`97.8°` axial tilt + vertical ring), Neptune (deep cobalt bands + Great Dark Spot), Kuiper Belt (1,400 icy objects + inclined Pluto), and Halley's Comet with a sun-pointing ion tail.
+- **Earth Orbit (`[E]`):** Live orbital shell around Earth featuring the **International Space Station (ISS, 408 km, 51.6°)**, **SpaceX Starlink** inclined LEO shells & satellite train, **Hubble Space Telescope**, polar weather satellites, **GPS MEO constellation (20,200 km)**, **Geostationary Belt (35,786 km)**, and **The Moon**.
+- **Sun–Earth Lagrange Observatories (`[L]`, `[J]`):** Halo-orbiting 3D models at **L2** (**James Webb Space Telescope**, **Nancy Grace Roman**, **ESA Euclid**, **ESA Gaia**) and **L1** (**SOHO & DSCOVR**), each paired with a spoken ElevenLabs mission briefing, discussion card, offline science image library (20 NASA/ESA/STScI/NOAA images), and external links to official mission archives.
+- **Deep-Space Landmarks (`[X]`, `[V]`):** **SpaceX Tesla Roadster ("Starman")** on its real heliocentric elliptical orbit (`0.99–1.66 AU`, 557-day period from Feb 6, 2018) and **Voyager 1 & Voyager 2** on their northern/southern interstellar escape trajectories beyond the heliopause, with live offline distance & light-hour calculations and spoken audio briefings.
 - **Milky Way:** NASA/JPL’s annotated artist map with our Sun anchored to the Orion Spur, between Sagittarius and Perseus, about 26,000 light-years from the center. Click the gold Sun beacon or its label to return to the solar system. The transit benchmark is 100,000 light-years.
 - **Local group:** the three major spirals—Milky Way, Andromeda (M31) and Triangulum (M33)—with labels and focus controls. M33 uses its own ESO/Digitized Sky Survey 2 image. **Dwarf galaxies are not modeled**; sizes, spacing and orientations are schematic. The 10-million-light-year transit benchmark is independent of the diagram.
 - **Cosmic web:** an illustrative textured filament disk and transparent particle-horizon boundary; a 93-billion-light-year benchmark span.

@@ -35,6 +35,10 @@ namespace CosmicZoom.Editor
             ConfigureTextureImporter("Assets/Textures/andromeda_galaxy_disk.png", true);
             ConfigureTextureImporter("Assets/Textures/cosmic_web_simulation.png", true);
             ConfigureTextureImporter("Assets/Textures/sun_corona_glow.png", true);
+            ConfigureTextureImporter("Assets/Textures/saturn_rings.png", true);
+            ConfigureTextureImporter("Assets/Textures/jupiter_photosphere.jpg", false);
+            ConfigureTextureImporter("Assets/Textures/saturn_photosphere.jpg", false);
+            ConfigureTextureImporter("Assets/Textures/neptune_photosphere.jpg", false);
             ConfigureTextureImporter("Assets/Textures/cockpit_canopy_overlay.png", true);
             ConfigureTextureImporter("Assets/Resources/cockpit_canopy_overlay.png", true);
             foreach (string audioPath in Directory.GetFiles("Assets/Audio", "*.mp3"))
@@ -54,10 +58,10 @@ namespace CosmicZoom.Editor
             Material matSun = CreateMaterial("Mat_Sun", "Assets/Textures/sun_photosphere.jpg", new Color(1.0f, 0.85f, 0.5f), 0.65f, roughness: 1.0f);
             Material matSunCorona = CreateMaterial("Mat_SunCorona", "Assets/Textures/sun_corona_glow.png", new Color(1.0f, 0.75f, 0.22f, 0.85f), 1.0f, isTransparent: true);
             Material matEarth = CreateMaterial("Mat_Earth", "Assets/Textures/earth_photosphere.jpg", Color.white, 0f, 0.2f);
-            Material matJupiter = CreateMaterial("Mat_Jupiter", "Assets/Textures/jupiter_photosphere.jpg", Color.white, 0f, 0.5f);
-            Material matSaturn = CreateMaterial("Mat_Saturn", "Assets/Textures/jupiter_photosphere.jpg", new Color(0.95f, 0.9f, 0.75f), 0.1f, 0.5f);
-            Material matSaturnRings = CreateMaterial("Mat_SaturnRings", "Assets/Textures/jupiter_photosphere.jpg", new Color(0.9f, 0.85f, 0.7f, 0.85f), 0.5f, 0.5f, isAdditive: false, isTransparent: true);
-            Material matNeptune = CreateMaterial("Mat_Neptune", "Assets/Textures/earth_photosphere.jpg", new Color(0.2f, 0.5f, 1.0f), 0.1f, 0.4f);
+            Material matJupiter = CreateMaterial("Mat_Jupiter", "Assets/Textures/jupiter_photosphere.jpg", Color.white, 0f, 0.45f);
+            Material matSaturn = CreateMaterial("Mat_Saturn", "Assets/Textures/saturn_photosphere.jpg", Color.white, 0.02f, 0.48f);
+            Material matSaturnRings = CreateMaterial("Mat_SaturnRings", "Assets/Textures/saturn_rings.png", Color.white, 0.25f, 0.5f, isAdditive: false, isTransparent: true);
+            Material matNeptune = CreateMaterial("Mat_Neptune", "Assets/Textures/neptune_photosphere.jpg", Color.white, 0.05f, 0.35f);
             Material matOrbit = CreateMaterial("Mat_OrbitBoundary", "", new Color(0.12f, 0.45f, 0.85f, 0.25f), 1.0f, 0.5f, isAdditive: true);
 
             // Stage 2 Milky Way (Additive: Black space adds 0 light, zero square boundaries)
@@ -473,10 +477,22 @@ namespace CosmicZoom.Editor
                 }
                 else if (n.Contains("saturn_rings") || (n.Contains("rings") && n.Contains("saturn")))
                 {
+                    // Replace legacy Blender ring mesh with radial-UV Saturn rings (C, B, Cassini Division, A, Encke Gap)
+                    MeshFilter mf = go.GetComponent<MeshFilter>();
+                    if (mf != null)
+                    {
+                        float planetR = 1.0f;
+                        var parentMf = go.transform.parent != null ? go.transform.parent.GetComponent<MeshFilter>() : null;
+                        if (parentMf != null && parentMf.sharedMesh != null)
+                        {
+                            planetR = Mathf.Max(0.5f, parentMf.sharedMesh.bounds.extents.x);
+                        }
+                        mf.sharedMesh = BuildRadialRingMesh("Saturn_Cassini_Rings_Mesh", planetR * 1.24f, planetR * 2.38f, 96);
+                    }
                     r.sharedMaterial = saturnRings;
-                    // Blender exported the parent's position a second time into the ring.
                     go.transform.localPosition = Vector3.zero;
                     go.transform.localRotation = Quaternion.identity;
+                    go.transform.localScale = Vector3.one;
                 }
                 else if (n.Contains("orbit") || n.Contains("boundary") || (n.Contains("ring") && !n.Contains("saturn")))
                 {
@@ -504,19 +520,25 @@ namespace CosmicZoom.Editor
                 else if (n.Contains("jupiter"))
                 {
                     r.sharedMaterial = jupiter;
+                    // Real 6.5% polar oblateness of Jupiter + Great Red Spot equirectangular map
+                    Vector3 s = go.transform.localScale;
+                    go.transform.localScale = new Vector3(s.x, s.y * 0.935f, s.z);
                     var body = go.AddComponent<CelestialBody>();
                     body.orbitCenter = sunTrans;
                     body.orbitalSpeed = 5.0f;
-                    body.rotationSpeed = 45.0f;
+                    body.rotationSpeed = 38.0f;
                     body.axialTiltDegrees = 3.1f;
                 }
                 else if (n.Contains("saturn"))
                 {
                     r.sharedMaterial = saturn;
+                    // Real 9.8% polar oblateness of Saturn (distinct silhouette from Jupiter)
+                    Vector3 s = go.transform.localScale;
+                    go.transform.localScale = new Vector3(s.x, s.y * 0.902f, s.z);
                     var body = go.AddComponent<CelestialBody>();
                     body.orbitCenter = sunTrans;
                     body.orbitalSpeed = 3.5f;
-                    body.rotationSpeed = 30.0f;
+                    body.rotationSpeed = 28.0f;
                     body.axialTiltDegrees = 26.7f;
                 }
                 else if (n.Contains("neptune"))
@@ -564,6 +586,39 @@ namespace CosmicZoom.Editor
             for (int i = 0; i < vertices.Length; i++) normals[i] = (vertices[i] - center).normalized;
             mesh.normals = normals;
             filter.sharedMesh = mesh;
+        }
+
+        private static Mesh BuildRadialRingMesh(string meshName, float innerRadius, float outerRadius, int segments)
+        {
+            Vector3[] verts = new Vector3[(segments + 1) * 2];
+            Vector2[] uvs = new Vector2[(segments + 1) * 2];
+            int[] tris = new int[segments * 12];
+
+            for (int i = 0; i <= segments; i++)
+            {
+                float a = (i / (float)segments) * Mathf.PI * 2f;
+                float c = Mathf.Cos(a);
+                float s = Mathf.Sin(a);
+                verts[i * 2] = new Vector3(c * innerRadius, 0f, s * innerRadius);
+                verts[i * 2 + 1] = new Vector3(c * outerRadius, 0f, s * outerRadius);
+                uvs[i * 2] = new Vector2(0f, i / (float)segments);
+                uvs[i * 2 + 1] = new Vector2(1f, i / (float)segments);
+            }
+
+            int t = 0;
+            for (int i = 0; i < segments; i++)
+            {
+                int i0 = i * 2, i1 = i * 2 + 1, i2 = (i + 1) * 2, i3 = (i + 1) * 2 + 1;
+                tris[t++] = i0; tris[t++] = i2; tris[t++] = i1;
+                tris[t++] = i1; tris[t++] = i2; tris[t++] = i3;
+                tris[t++] = i0; tris[t++] = i1; tris[t++] = i2;
+                tris[t++] = i1; tris[t++] = i3; tris[t++] = i2;
+            }
+
+            Mesh m = new Mesh { name = meshName, vertices = verts, uv = uvs, triangles = tris };
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
         }
     }
 }
