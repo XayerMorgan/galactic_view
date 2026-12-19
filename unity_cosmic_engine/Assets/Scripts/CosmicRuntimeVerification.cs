@@ -392,6 +392,23 @@ namespace CosmicZoom
             Check(engine.currentTargetTransform != null && engine.currentTargetTransform.name == "Jupiter", "Jupiter focus resolves the body rather than an orbit");
             yield return Capture("jupiter_detail");
 
+            // Pass 1 assertions: L2 state exclusivity, mission briefing rect, exit confirm modal, human-readable distances, gallery stepping
+            engine.FocusOnLagrangeL2();
+            yield return new WaitForSeconds(0.6f);
+            Check(engine.IsViewingLagrangeSystem && !engine.IsViewingEarthSystem, "L2 Lagrange focus does not falsely highlight Earth Orbit");
+            Check(hud.ActiveMissionBriefingRect.width >= 280f, "Mission Briefing Card rect is computed and registered for occlusion");
+            yield return Capture("lagrange_l2_detail");
+            hud.OpenExitConfirm();
+            Check(hud.IsExitConfirmOpen && hud.BlocksSceneInput, "Exit confirmation opens cleanly and blocks scene input");
+            Check(hud.CloseOverlay() && !hud.IsExitConfirmOpen, "CloseOverlay dismisses exit confirmation");
+            string humanDist = TravelTimeCalculator.FormatRawDistance(1.939e8, UnitSystem.Kilometers);
+            Check(humanDist.Contains("M km") && !humanDist.Contains("E+"), "Large distances use human-readable compact notation: " + humanDist);
+            hud.OpenGallery(galleryTarget);
+            var firstDetail = hud.Gallery.Selected;
+            Check(hud.Gallery.StepDetail(1, catalog) && hud.Gallery.Selected != firstDetail, "Gallery detail view steps forward to next object");
+            Check(hud.Gallery.StepDetail(-1, catalog) && hud.Gallery.Selected == firstDetail, "Gallery detail view steps back to original object");
+            hud.CloseOverlay();
+
             engine.JumpToStage(1);
             hud.SelectInstrument(1);
             hud.activeUnitSystem = UnitSystem.Dual;

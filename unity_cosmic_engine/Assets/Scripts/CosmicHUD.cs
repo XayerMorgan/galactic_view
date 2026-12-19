@@ -84,6 +84,9 @@ namespace CosmicZoom
         public void SelectInstrument(int index) { activeRightTab = Mathf.Clamp(index, 0, 2); instrumentScroll = Vector2.zero; if (activeRightTab != 2) showLocationPicker = false; }
         public void OpenGallery(CelestialObjectData target = null) { showSettings = showLocationPicker = showExitConfirm = false; engine?.StopTour(); Gallery.Open(target); }
         public void OpenObservatoryGallery(string mission = "All") { showSettings = showLocationPicker = showExitConfirm = false; engine?.StopTour(); Gallery.OpenObservatoryLibrary(mission); }
+        public bool IsExitConfirmOpen => showExitConfirm;
+        public void OpenExitConfirm() { showSettings = showLocationPicker = false; showExitConfirm = true; }
+        public Rect ActiveMissionBriefingRect { get; private set; }
         public bool CloseOverlay()
         {
             if (showExitConfirm) { showExitConfirm = false; return true; }
@@ -104,12 +107,27 @@ namespace CosmicZoom
             instrument = new Rect(width - 384, 116, 362, height - 242);
             footer = new Rect(22, height - 103, width - 44, 83);
             settings = new Rect(width - 374, 99, 352, 534);
+            ActiveMissionBriefingRect = ComputeMissionBriefingRect();
+        }
+        private Rect ComputeMissionBriefingRect()
+        {
+            if (currentHUDMode == HUDViewMode.Hidden || SkyActive || engine == null || Stage != 1) return Rect.zero;
+            if (!TryGetMissionBriefing(engine.currentTargetName, out _, out _, out _, out _)) return Rect.zero;
+            float left = currentHUDMode == HUDViewMode.Full && !isLeftPanelCollapsed ? navigation.xMax + 30 : 42;
+            float right = currentHUDMode == HUDViewMode.Full && !isRightPanelCollapsed ? instrument.x - 30 : width - 42;
+            if (right - left < 280f) return Rect.zero;
+            float cardW = Mathf.Min(450f, right - left);
+            float cardH = 128f;
+            float y = footer.y - 63f;
+            float baseOffset = currentHUDMode == HUDViewMode.Minimal ? 44f : 12f;
+            return new Rect(left, y - cardH - baseOffset, cardW, cardH);
         }
         private bool OverUI(Vector2 p)
         {
             if (Gallery.IsOpen || showExitConfirm) return true;
             if (currentHUDMode == HUDViewMode.Hidden) return new Rect(width - 216, 18, 194, 34).Contains(p);
             if (header.Contains(p) || footer.Contains(p) || (showSettings && settings.Contains(p))) return true;
+            if (ActiveMissionBriefingRect.width > 0 && ActiveMissionBriefingRect.Contains(p)) return true;
             if (currentHUDMode == HUDViewMode.Minimal && !SkyActive && new Rect(42, footer.y - 104, width - 84, 38).Contains(p)) return true;
             if (currentHUDMode != HUDViewMode.Full) return false;
             Rect left = isLeftPanelCollapsed ? new Rect(navigation.x, navigation.y, 134, 34) : navigation;
@@ -188,12 +206,15 @@ namespace CosmicZoom
             art.Line(c + new Vector2(0, -11), c + new Vector2(7, 9), art.Ink, 2);
             art.Text(new Rect(98, 31, 290, 26), "A S T R O N A U T I C A", 19, art.Ink, bold: true);
             art.Text(new Rect(100, 62, 290, 16), "DEEP SPACE SURVEY  /  COSMIC EXPLORER", 10, art.Muted);
-            if (width > 1320)
+            if (width > 1380)
             {
-                art.Text(new Rect(420, 32, width - 1040, 20), SkyActive ? "OBSERVATORY / CELESTIAL VAULT" : $"SECTOR 0{Stage} / {StageNames[Stage - 1].ToUpperInvariant()}", 12, art.Teal);
-                art.Text(new Rect(420, 55, width - 1040, 19), "Explore the scale of the universe", 12, art.Muted);
+                art.Text(new Rect(420, 32, width - 1120, 20), SkyActive ? "OBSERVATORY / CELESTIAL VAULT" : $"SECTOR 0{Stage} / {StageNames[Stage - 1].ToUpperInvariant()}", 12, art.Teal);
+                art.Text(new Rect(420, 55, width - 1120, 19), "Explore the scale of the universe", 12, art.Muted);
             }
-            float x = width - 608;
+            float x = width - 694;
+            bool muted = audioController != null && audioController.IsAudioMuted;
+            if (art.Button(new Rect(x, 36, 78, 36), muted ? "Muted [M]" : "Audio [M]", muted)) audioController?.ToggleAudioMute();
+            x += 86;
             if (art.Button(new Rect(x, 36, 134, 36), SkyActive ? "Return to flight [S]" : "Observatory [S]", SkyActive)) ToggleStarryNight();
             if (art.Button(new Rect(x + 142, 36, 126, 36), currentHUDMode == HUDViewMode.Full ? "HUD: full [H]" : "HUD: quiet [H]")) CycleHUDMode();
             if (art.Button(new Rect(x + 276, 36, 108, 36), "Settings", showSettings)) { showSettings = !showSettings; showExitConfirm = false; }
@@ -481,8 +502,11 @@ namespace CosmicZoom
             float left = currentHUDMode == HUDViewMode.Full && !isLeftPanelCollapsed ? navigation.xMax + 30 : 42;
             float right = currentHUDMode == HUDViewMode.Full && !isRightPanelCollapsed ? instrument.x - 30 : width - 42;
             if (right - left < 230) return;
-            art.Text(new Rect(left, 129, right - left, 18), SkyActive ? "CELESTIAL OBSERVATION" : $"EXPLORATION / 0{Stage}", 10, art.Teal);
-            art.Text(new Rect(left, 155, right - left, 34), SkyActive ? $"{messierCatalog.ViewDirection} / {messierCatalog.ViewAltitude:+0;-0}°" : StageNames[Stage - 1], 27, art.Ink);
+            string headingTitle = SkyActive ? $"{messierCatalog.ViewDirection} / {messierCatalog.ViewAltitude:+0;-0}°" : StageNames[Stage - 1];
+            float titlePlateW = Mathf.Min(right - left, Mathf.Max(210f, headingTitle.Length * 15f + 44f));
+            art.Round(new Rect(left - 12, 121, titlePlateW, 92), new Color(0.012f, 0.022f, 0.030f, 0.72f));
+            art.Text(new Rect(left, 129, titlePlateW - 20, 18), SkyActive ? "CELESTIAL OBSERVATION" : $"EXPLORATION / 0{Stage}", 10, art.Teal);
+            art.Text(new Rect(left, 155, titlePlateW - 20, 34), headingTitle, 27, art.Ink);
             art.Line(new Vector2(left, 204), new Vector2(left + 52, 204), art.Amber, 2);
             float y = footer.y - 63;
             if (currentHUDMode == HUDViewMode.Minimal && !SkyActive)
@@ -535,16 +559,17 @@ namespace CosmicZoom
                 else if (engine.currentTargetName.Contains("Voyager 2"))
                     readoutLine += "  ·  " + SolarSystemExpansion.GetVoyager2Telemetry(activeUnitSystem);
             }
+            float readoutPlateW = Mathf.Min(right - left + 16, Mathf.Max(310f, readoutLine.Length * 7.6f + 28f));
+            art.Round(new Rect(left - 10, y - 6, readoutPlateW, 56), new Color(0.012f, 0.022f, 0.030f, 0.72f));
             art.Text(new Rect(left, y, right - left, 22), readoutLine, 13, art.Ink);
             DrawMissionBriefingCard(left, right, y);
             art.Text(new Rect(left, y + 27, right - left, 20), SkyActive ? "DRAG / LOOK     SCROLL / ZOOM     R / HORIZON" : "DRAG / ORBIT     SCROLL / INSPECT     R / RESET", 10, art.Muted);
         }
 
-        private void DrawMissionBriefingCard(float left, float right, float readoutY)
+        private static bool TryGetMissionBriefing(string targetName, out string key, out string title, out string body, out string galleryMission)
         {
-            if (SkyActive || engine == null || Stage != 1) return;
-            string t = engine.currentTargetName ?? "";
-            string key = null, title = null, body = null, galleryMission = null;
+            string t = targetName ?? "";
+            key = title = body = galleryMission = null;
 
             if (t.Contains("Webb") || t.Contains("L2 Lagrange"))
             {
@@ -594,14 +619,18 @@ namespace CosmicZoom
                 title = "EARTH ORBITAL SHELL  ·  LEO / MEO / GEO";
                 body = "ISS (408 km) & SpaceX Starlink (550 km) race around Earth every 90 min, surrounded by Hubble, Polar weather sats, GPS (20,200 km), and GEO (35,786 km).";
             }
-            if (key == null) return;
+            return key != null;
+        }
 
-            float cardW = Mathf.Min(450f, right - left);
-            if (cardW < 280f) return;
-            float cardH = 128f;
-            float baseOffset = currentHUDMode == HUDViewMode.Minimal ? 44f : 12f;
-            Rect card = new Rect(left, readoutY - cardH - baseOffset, cardW, cardH);
-            art.Round(card, new Color(0.022f, 0.038f, 0.048f, 0.92f));
+        private void DrawMissionBriefingCard(float left, float right, float readoutY)
+        {
+            if (SkyActive || engine == null || Stage != 1) return;
+            if (!TryGetMissionBriefing(engine.currentTargetName, out string key, out string title, out string body, out string galleryMission)) return;
+
+            Rect card = ActiveMissionBriefingRect;
+            if (card.width < 280f) return;
+            float cardW = card.width;
+            art.Round(card, new Color(0.022f, 0.038f, 0.048f, 0.94f));
             art.Line(new Vector2(card.x + 10, card.y + 1), new Vector2(card.xMax - 10, card.y + 1), art.Amber, 2);
             art.Text(new Rect(card.x + 14, card.y + 10, cardW - 28, 18), title, 10, art.Amber, bold: true);
             art.Text(new Rect(card.x + 14, card.y + 30, cardW - 28, 52), body, 11, art.Ink);
@@ -667,6 +696,11 @@ namespace CosmicZoom
             label = new Rect(point.x - 14, point.y - 15, 238, 62);
             if (OverUI(label.max) || label.xMax > width - 20) label.x = point.x - 224;
             if (label.yMax > footer.y - 100) label.y = point.y - 68;
+            if (ActiveMissionBriefingRect.width > 0)
+            {
+                Rect paddedCard = new Rect(ActiveMissionBriefingRect.x - 8, ActiveMissionBriefingRect.y - 8, ActiveMissionBriefingRect.width + 16, ActiveMissionBriefingRect.height + 16);
+                if (paddedCard.Overlaps(label)) return false;
+            }
             return screen.z > 0 && label.xMin > 20 && label.xMax < width - 20 && label.yMin > 215 && label.yMax < footer.y - 100
                 && !OverUI(label.min) && !OverUI(label.max);
         }

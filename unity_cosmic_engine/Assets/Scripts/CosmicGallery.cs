@@ -40,10 +40,12 @@ namespace CosmicZoom
         private Vector2 scroll, detailScroll;
         private readonly List<CelestialObjectData> filtered = new List<CelestialObjectData>();
         private readonly List<ObservatoryImageItem> observatoryItems = new List<ObservatoryImageItem>();
+        private readonly List<ObservatoryImageItem> observatoryMatches = new List<ObservatoryImageItem>();
         private bool observatoryLoaded;
         private readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
         private readonly Queue<string> loaded = new Queue<string>();
         private GUIStyle searchStyle;
+        private GUIStyle creditStyle;
 
         public void Open(CelestialObjectData target = null)
         {
@@ -66,6 +68,46 @@ namespace CosmicZoom
         }
 
         public void Close() { IsOpen = false; }
+
+        public bool StepDetail(int delta, CelestialMessierCatalog catalog = null)
+        {
+            if (SelectedObservatory != null)
+            {
+                RefreshObservatoryMatches();
+                if (observatoryMatches.Count == 0) return false;
+                int idx = observatoryMatches.IndexOf(SelectedObservatory);
+                if (idx < 0) idx = 0;
+                int next = (idx + delta + observatoryMatches.Count) % observatoryMatches.Count;
+                SelectedObservatory = observatoryMatches[next];
+                detailScroll = Vector2.zero;
+                return true;
+            }
+            if (Selected != null)
+            {
+                if (filtered.Count == 0 && catalog != null) Filter(catalog);
+                if (filtered.Count == 0) return false;
+                int idx = filtered.IndexOf(Selected);
+                if (idx < 0) idx = 0;
+                int next = (idx + delta + filtered.Count) % filtered.Count;
+                Selected = filtered[next];
+                detailScroll = Vector2.zero;
+                return true;
+            }
+            return false;
+        }
+
+        private void RefreshObservatoryMatches()
+        {
+            EnsureObservatoryManifestLoaded();
+            observatoryMatches.Clear();
+            foreach (var item in observatoryItems)
+            {
+                if (missionFilter != "All" && !string.Equals(item.mission, missionFilter, StringComparison.OrdinalIgnoreCase)) continue;
+                string hay = (item.mission + " " + item.missionFull + " " + item.title + " " + item.instrument + " " + item.lagrange + " " + item.description);
+                if (!string.IsNullOrWhiteSpace(Search) && hay.IndexOf(Search.Trim(), StringComparison.OrdinalIgnoreCase) < 0) continue;
+                observatoryMatches.Add(item);
+            }
+        }
 
         private void EnsureObservatoryManifestLoaded()
         {
@@ -253,14 +295,8 @@ namespace CosmicZoom
                 mx += mw + 8f;
             }
 
-            List<ObservatoryImageItem> matches = new List<ObservatoryImageItem>();
-            foreach (var item in observatoryItems)
-            {
-                if (missionFilter != "All" && !string.Equals(item.mission, missionFilter, StringComparison.OrdinalIgnoreCase)) continue;
-                string hay = (item.mission + " " + item.missionFull + " " + item.title + " " + item.instrument + " " + item.lagrange + " " + item.description);
-                if (!string.IsNullOrWhiteSpace(Search) && hay.IndexOf(Search.Trim(), StringComparison.OrdinalIgnoreCase) < 0) continue;
-                matches.Add(item);
-            }
+            RefreshObservatoryMatches();
+            var matches = observatoryMatches;
 
             Rect viewport = new Rect(x, y + 112, w, bounds.height - 218);
             int columns = Mathf.Clamp(Mathf.FloorToInt(w / 270), 2, 5);
@@ -291,10 +327,24 @@ namespace CosmicZoom
 
         private void DrawObservatoryDetail(CosmicConsoleDrawing art, Rect b)
         {
+            if (Event.current.type == EventType.KeyDown)
+            {
+                if (Event.current.keyCode == KeyCode.LeftArrow) { StepDetail(-1); Event.current.Use(); }
+                else if (Event.current.keyCode == KeyCode.RightArrow) { StepDetail(1); Event.current.Use(); }
+            }
+            RefreshObservatoryMatches();
             float x = b.x + 22, top = b.y + 62;
             if (art.Button(new Rect(x, top, 184, 32), "‹  Space Telescopes")) { SelectedObservatory = null; return; }
             var item = SelectedObservatory;
-            art.Text(new Rect(x + 202, top, b.width - 360, 32), item.title, 21, art.Ink);
+            int idx = observatoryMatches.IndexOf(item);
+            float navRight = b.xMax - 22;
+            if (observatoryMatches.Count > 1)
+            {
+                if (art.Button(new Rect(navRight - 84, top, 84, 32), "Next  ›")) StepDetail(1);
+                if (art.Button(new Rect(navRight - 176, top, 84, 32), "‹  Prev")) StepDetail(-1);
+                art.Text(new Rect(navRight - 256, top + 6, 74, 22), $"{(idx >= 0 ? idx + 1 : 1)} / {observatoryMatches.Count}", 12, art.Muted, TextAnchor.MiddleCenter);
+            }
+            art.Text(new Rect(x + 202, top, b.width - 490, 32), item.title, 21, art.Ink);
 
             float sidebarWidth = 330, gap = 26;
             float imageWidth = b.width - sidebarWidth - gap - 44;
@@ -337,13 +387,28 @@ namespace CosmicZoom
         }
         private void DrawDetail(CosmicConsoleDrawing art, Rect b, CelestialMessierCatalog catalog)
         {
+            if (Event.current.type == EventType.KeyDown)
+            {
+                if (Event.current.keyCode == KeyCode.LeftArrow) { StepDetail(-1, catalog); Event.current.Use(); }
+                else if (Event.current.keyCode == KeyCode.RightArrow) { StepDetail(1, catalog); Event.current.Use(); }
+            }
+            if (filtered.Count == 0) Filter(catalog);
             float x = b.x + 22, top = b.y + 62;
             if (art.Button(new Rect(x, top, 154, 32), "‹  Browse all images")) { Selected = null; return; }
             var obj = Selected;
-            art.Text(new Rect(x + 175, top, b.width - 340, 32), obj.id + " / " + obj.commonName, 22, art.Ink);
+            int idx = filtered.IndexOf(obj);
+            float navRight = b.xMax - 22;
+            if (filtered.Count > 1)
+            {
+                if (art.Button(new Rect(navRight - 84, top, 84, 32), "Next  ›")) StepDetail(1, catalog);
+                if (art.Button(new Rect(navRight - 176, top, 84, 32), "‹  Prev")) StepDetail(-1, catalog);
+                art.Text(new Rect(navRight - 262, top + 6, 80, 22), $"{(idx >= 0 ? idx + 1 : 1)} / {filtered.Count}", 12, art.Muted, TextAnchor.MiddleCenter);
+            }
+            art.Text(new Rect(x + 175, top, b.width - 470, 32), obj.id + " / " + obj.commonName, 22, art.Ink);
             float sidebarWidth = 316, gap = 26;
             float imageWidth = b.width - sidebarWidth - gap - 44;
-            var creditStyle = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true, padding = new RectOffset() };
+            if (creditStyle == null)
+                creditStyle = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true, padding = new RectOffset() };
             float creditHeight = Mathf.Max(34, creditStyle.CalcHeight(new GUIContent(obj.imageCredit), imageWidth));
             Rect frame = new Rect(x, top + 51, imageWidth, b.height - 170 - creditHeight);
             art.Round(frame, new Color(0.012f, 0.021f, 0.029f));

@@ -64,7 +64,7 @@ namespace CosmicZoom
         public bool startWithEarth = false;
 
         public bool IsViewingEarthSystem =>
-            activeStageIndex == 1 && (
+            activeStageIndex == 1 && !IsViewingLagrangeSystem && (
                 currentTargetName.Contains("Earth") ||
                 currentTargetName.Contains("ISS") ||
                 currentTargetName.Contains("Starlink") ||
@@ -122,6 +122,10 @@ namespace CosmicZoom
                 {
                     messier.ExitStarryNight();
                 }
+                else if (CosmicHUD.Instance != null)
+                {
+                    CosmicHUD.Instance.OpenExitConfirm();
+                }
                 else
                 {
                     QuitApplication();
@@ -130,6 +134,7 @@ namespace CosmicZoom
 
             if (CosmicHUD.Instance != null && CosmicHUD.Instance.BlocksSceneInput) { sunPointerDown = false; return; }
             if (Input.GetKeyDown(KeyCode.G)) { CosmicHUD.Instance?.OpenGallery(); return; }
+            if (Input.GetKeyDown(KeyCode.M)) { audioController?.ToggleAudioMute(); }
 
             // Keyboard Shortcuts: Keys 1, 2, 3, 4 for Universal Scales
             if (Input.GetKeyDown(KeyCode.Alpha1)) JumpToStage(1);

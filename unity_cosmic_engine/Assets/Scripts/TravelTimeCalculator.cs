@@ -124,14 +124,26 @@ namespace CosmicZoom
             return $"{byr:F1} Billion Years";
         }
 
+        public static string FormatCompactNumber(double value)
+        {
+            double abs = Math.Abs(value);
+            if (abs < 1e6) return $"{value:N0}";
+            if (abs < 1e9) return $"{value / 1e6:0.#}M";
+            if (abs < 1e12) return $"{value / 1e9:0.##}B";
+            if (abs < 1e15) return $"{value / 1e12:0.##}T";
+            int exp = (int)Math.Floor(Math.Log10(abs));
+            double mantissa = value / Math.Pow(10.0, exp);
+            return $"{mantissa:0.00}×10^{exp}";
+        }
+
         public static string FormatRawDistance(double distanceKm, UnitSystem unitSystem)
         {
             double mi = distanceKm * KM_TO_MILES;
             return unitSystem switch
             {
-                UnitSystem.Miles => mi < 1e7 ? $"{mi:N0} mi" : $"{mi:E3} mi",
-                UnitSystem.Dual => distanceKm < 1e7 ? $"{distanceKm:N0} km ({mi:N0} mi)" : $"{distanceKm:E3} km [{mi:E3} mi]",
-                _ => distanceKm < 1e7 ? $"{distanceKm:N0} km" : $"{distanceKm:E3} km"
+                UnitSystem.Miles => $"{FormatCompactNumber(mi)} mi",
+                UnitSystem.Dual => $"{FormatCompactNumber(distanceKm)} km ({FormatCompactNumber(mi)} mi)",
+                _ => $"{FormatCompactNumber(distanceKm)} km"
             };
         }
 
@@ -207,9 +219,9 @@ namespace CosmicZoom
                 double au = distanceKm / AU_KM;
                 return unitSystem switch
                 {
-                    UnitSystem.Miles => $"{lh:F2} Light-Hours ({au:F1} AU • {mi:E2} mi)",
-                    UnitSystem.Dual => $"{lh:F2} Light-Hours ({au:F1} AU • {distanceKm:E2} km / {mi:E2} mi)",
-                    _ => $"{lh:F2} Light-Hours ({au:F1} AU • {distanceKm:E2} km)"
+                    UnitSystem.Miles => $"{lh:F2} Light-Hours ({au:F1} AU • {FormatCompactNumber(mi)} mi)",
+                    UnitSystem.Dual => $"{lh:F2} Light-Hours ({au:F1} AU • {FormatCompactNumber(distanceKm)} km / {FormatCompactNumber(mi)} mi)",
+                    _ => $"{lh:F2} Light-Hours ({au:F1} AU • {FormatCompactNumber(distanceKm)} km)"
                 };
             }
             if (distanceKm <= MLY_KM * 0.100001)
@@ -217,9 +229,9 @@ namespace CosmicZoom
                 double ly = distanceKm / LY_KM;
                 return unitSystem switch
                 {
-                    UnitSystem.Miles => $"{ly:N0} Light-Years ({mi:E2} mi)",
-                    UnitSystem.Dual => $"{ly:N0} Light-Years ({distanceKm:E2} km | {mi:E2} mi)",
-                    _ => $"{ly:N0} Light-Years ({distanceKm:E2} km)"
+                    UnitSystem.Miles => $"{ly:N0} Light-Years ({FormatCompactNumber(mi)} mi)",
+                    UnitSystem.Dual => $"{ly:N0} Light-Years ({FormatCompactNumber(distanceKm)} km | {FormatCompactNumber(mi)} mi)",
+                    _ => $"{ly:N0} Light-Years ({FormatCompactNumber(distanceKm)} km)"
                 };
             }
             if (distanceKm < GLY_KM * 0.1)
@@ -227,18 +239,18 @@ namespace CosmicZoom
                 double mly = distanceKm / MLY_KM;
                 return unitSystem switch
                 {
-                    UnitSystem.Miles => $"{mly:F2} Million Light-Years ({mi:E2} mi)",
-                    UnitSystem.Dual => $"{mly:F2} Million Light-Years ({distanceKm:E2} km | {mi:E2} mi)",
-                    _ => $"{mly:F2} Million Light-Years ({distanceKm:E2} km)"
+                    UnitSystem.Miles => $"{mly:F2} Million Light-Years ({FormatCompactNumber(mi)} mi)",
+                    UnitSystem.Dual => $"{mly:F2} Million Light-Years ({FormatCompactNumber(distanceKm)} km | {FormatCompactNumber(mi)} mi)",
+                    _ => $"{mly:F2} Million Light-Years ({FormatCompactNumber(distanceKm)} km)"
                 };
             }
 
             double gly = distanceKm / GLY_KM;
             return unitSystem switch
             {
-                UnitSystem.Miles => $"{gly:F1} Billion Light-Years ({mi:E2} mi)",
-                UnitSystem.Dual => $"{gly:F1} Billion Light-Years ({distanceKm:E2} km | {mi:E2} mi)",
-                _ => $"{gly:F1} Billion Light-Years ({distanceKm:E2} km)"
+                UnitSystem.Miles => $"{gly:F1} Billion Light-Years ({FormatCompactNumber(mi)} mi)",
+                UnitSystem.Dual => $"{gly:F1} Billion Light-Years ({FormatCompactNumber(distanceKm)} km | {FormatCompactNumber(mi)} mi)",
+                _ => $"{gly:F1} Billion Light-Years ({FormatCompactNumber(distanceKm)} km)"
             };
         }
     }
