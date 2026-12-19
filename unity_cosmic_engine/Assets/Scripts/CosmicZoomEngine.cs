@@ -60,8 +60,11 @@ namespace CosmicZoom
         public int tourCurrentStage { get; private set; } = 1;
         private Coroutine tourCoroutine = null;
 
-        [Header("Startup Preference")]
+        [Header("Startup & Motion Preferences")]
         public bool startWithEarth = false;
+        public bool reducedMotion = false;
+        public float orbitalTimeScale { get; private set; } = 1.0f;
+        public static float EffectiveOrbitalTimeScale { get; private set; } = 1.0f;
 
         public bool IsViewingEarthSystem =>
             activeStageIndex == 1 && !IsViewingLagrangeSystem && (
@@ -89,6 +92,8 @@ namespace CosmicZoom
             if (lightPulseEmitter == null) lightPulseEmitter = FindAnyObjectByType<LightPulseEmitter>();
 
             startWithEarth = PlayerPrefs.GetInt("Cosmic_Start_Earth", 0) == 1;
+            reducedMotion = PlayerPrefs.GetInt("Cosmic_A11y_ReducedMotion", 0) == 1;
+            RefreshEffectiveOrbitalScale();
             var expansion = stage1SolarSystem != null ? stage1SolarSystem.GetComponent<SolarSystemExpansion>() : null;
             if (expansion != null) expansion.EnsureBuilt();
 
@@ -106,6 +111,32 @@ namespace CosmicZoom
         {
             startWithEarth = enabled;
             PlayerPrefs.SetInt("Cosmic_Start_Earth", enabled ? 1 : 0);
+        }
+
+        public void SetReducedMotion(bool enabled)
+        {
+            reducedMotion = enabled;
+            PlayerPrefs.SetInt("Cosmic_A11y_ReducedMotion", enabled ? 1 : 0);
+            RefreshEffectiveOrbitalScale();
+        }
+
+        public void CycleOrbitalTimeScale()
+        {
+            if (orbitalTimeScale <= 0.01f) orbitalTimeScale = 1.0f;
+            else if (orbitalTimeScale < 2.0f) orbitalTimeScale = 5.0f;
+            else orbitalTimeScale = 0.0f;
+            RefreshEffectiveOrbitalScale();
+        }
+
+        public void SetOrbitalTimeScale(float scale)
+        {
+            orbitalTimeScale = Mathf.Clamp(scale, 0f, 10f);
+            RefreshEffectiveOrbitalScale();
+        }
+
+        private void RefreshEffectiveOrbitalScale()
+        {
+            EffectiveOrbitalTimeScale = reducedMotion ? orbitalTimeScale * 0.2f : orbitalTimeScale;
         }
 
         private void Update()
@@ -135,6 +166,7 @@ namespace CosmicZoom
             if (CosmicHUD.Instance != null && CosmicHUD.Instance.BlocksSceneInput) { sunPointerDown = false; return; }
             if (Input.GetKeyDown(KeyCode.G)) { CosmicHUD.Instance?.OpenGallery(); return; }
             if (Input.GetKeyDown(KeyCode.M)) { audioController?.ToggleAudioMute(); }
+            if (Input.GetKeyDown(KeyCode.P)) { CycleOrbitalTimeScale(); }
 
             // Keyboard Shortcuts: Keys 1, 2, 3, 4 for Universal Scales
             if (Input.GetKeyDown(KeyCode.Alpha1)) JumpToStage(1);
@@ -235,9 +267,11 @@ namespace CosmicZoom
                 currentTargetPosition = currentTargetTransform.position;
             }
 
-            cameraDistance = Mathf.Lerp(cameraDistance, targetDistance, Time.deltaTime * 6.5f);
-            cameraPitch = Mathf.Lerp(cameraPitch, targetPitch, Time.deltaTime * 8.0f);
-            cameraYaw = Mathf.Lerp(cameraYaw, targetYaw, Time.deltaTime * 8.0f);
+            float distRate = reducedMotion ? 28.0f : 6.5f;
+            float rotRate = reducedMotion ? 28.0f : 8.0f;
+            cameraDistance = Mathf.Lerp(cameraDistance, targetDistance, Mathf.Clamp01(Time.deltaTime * distRate));
+            cameraPitch = Mathf.Lerp(cameraPitch, targetPitch, Mathf.Clamp01(Time.deltaTime * rotRate));
+            cameraYaw = Mathf.Lerp(cameraYaw, targetYaw, Mathf.Clamp01(Time.deltaTime * rotRate));
 
             Quaternion rot = Quaternion.Euler(cameraPitch, cameraYaw, 0f);
             Vector3 camPos = currentTargetPosition + rot * new Vector3(0, 0, -cameraDistance);

@@ -106,7 +106,7 @@ namespace CosmicZoom
         private void Update()
         {
             if (!built) return;
-            float dt = Time.deltaTime;
+            float dt = Time.deltaTime * CosmicZoomEngine.EffectiveOrbitalTimeScale;
 
             // Keep Earth's orbital shell centered on Earth without inheriting Earth's axial spin
             if (EarthOrbitShell != null && EarthTransform != null)
@@ -301,9 +301,9 @@ namespace CosmicZoom
             asteroidBeltRoot = belt.transform;
 
             BuildParticleBelt(belt, 1800, 28.2f, 34.4f, 1.15f,
-                new Color(0.62f, 0.56f, 0.48f, 0.90f),
-                new Color(0.45f, 0.42f, 0.39f, 0.78f),
-                0.16f, 0.48f, 101);
+                new Color(0.54f, 0.49f, 0.43f, 0.85f),
+                new Color(0.38f, 0.36f, 0.34f, 0.72f),
+                0.06f, 0.17f, 101);
 
             // Dwarf planet Ceres inside the Main Asteroid Belt
             Ceres = CreatePlanet("Ceres", 31.2f, 210f, 0.55f, 6.2f, 36.0f, 4.0f,
@@ -320,9 +320,9 @@ namespace CosmicZoom
             kuiperBeltRoot = kb.transform;
 
             BuildParticleBelt(kb, 1400, 93.0f, 108.0f, 3.8f,
-                new Color(0.62f, 0.78f, 0.92f, 0.70f),
-                new Color(0.44f, 0.58f, 0.74f, 0.52f),
-                0.22f, 0.58f, 202);
+                new Color(0.56f, 0.72f, 0.86f, 0.65f),
+                new Color(0.38f, 0.52f, 0.68f, 0.48f),
+                0.08f, 0.22f, 202);
 
             Pluto = CreatePlanet("Pluto", 98.0f, 42f, 0.68f, 1.1f, -15.0f, 122.5f,
                 CreatePlanetTexture(new Color(0.74f, 0.66f, 0.58f), new Color(0.46f, 0.38f, 0.34f), new Color(0.88f, 0.85f, 0.80f), 66, banded: false));

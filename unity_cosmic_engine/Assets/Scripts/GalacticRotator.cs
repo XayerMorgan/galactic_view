@@ -15,7 +15,9 @@ namespace CosmicZoom
 
         private void Update()
         {
-            float delta = rotationSpeedDegrees * Time.deltaTime;
+            float dt = Time.deltaTime * CosmicZoomEngine.EffectiveOrbitalTimeScale;
+            if (dt <= 0f) return;
+            float delta = rotationSpeedDegrees * dt;
             transform.Rotate(rotationAxis, delta, Space.Self);
 
             if (includeChildren)

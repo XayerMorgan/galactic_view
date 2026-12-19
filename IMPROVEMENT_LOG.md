@@ -43,6 +43,37 @@
 ## Playbook
 - **Baseline method:** Inspect real rendered screenshots across all stages, close-ups, and resolutions before touching code. Run full Unity batch build + `--cosmic-qa` + `--capture-showcase` to verify every pass with visual and assertion evidence.
 - **Pass 1 lesson:** In PowerShell 5.1, `Start-Process -ArgumentList @(...)` does not auto-quote arguments containing spaces (`D:\Vibe Code Repo\...`), causing Unity `-batchmode` to hang. Always pass a single pre-quoted string to `-ArgumentList` and check build/QA exit codes + log timestamps.
+- **Pass 2 lesson:** Visually inspecting `jupiter_detail.png` caught a subtle string-matching bug (`"Jupiter & Galilean Moons"` falsely triggering `IsViewingEarthSystem` via `.Contains("Moon")`). Always audit string-based UI state selectors against *every* target name and inspect every planet close-up screenshot.
+
+---
+
+## Pass 2: Matte Planetary Shading, Refined Belts, Orbital Time Control & Reduced Motion (2026-12-19)
+
+### Critique & Chosen Fixes
+1. **Biggest Visual Pain:** Saturn's gas-giant clouds were blown out to white plastic glare (`roughness = 0.48f`), and Asteroid/Kuiper belt rocks (`0.16–0.48` / `0.22–0.58`) rendered as giant tan confetti squares in Earth/L2/Saturn close-ups. Updated planetary PBR roughness (`Saturn 0.90`, `Jupiter 0.86`, `Neptune 0.84`, `Earth 0.56`) and scaled belt rocks down to `0.06–0.17` (Asteroid) and `0.08–0.22` (Kuiper).
+2. **Foundation & Accessibility:** Added **Reduced Motion** preference in Settings (`Cosmic_A11y_ReducedMotion`, persisted via `PlayerPrefs`) that snaps camera transitions swiftly and slows orbital spin to `0.2x`. Added a Sun-disk screen exclusion zone in Solar System Overview so floating callouts no longer pile on top of the Sun.
+3. **Wow / Control:** Added universal **Orbital Time Control** (`P` hotkey + footer `Orbits: 1x / 5x / paused [P]` button) wired through `CosmicZoomEngine.EffectiveOrbitalTimeScale` to all planets (`CelestialBody`), satellites/moons/belts/Lagrange halos (`SolarSystemExpansion`), and cosmic rotation (`GalacticRotator`).
+
+### Verification Evidence
+- **Build:** `Unity 6000.6.0f1` batch build `ExitCode=0` in **28.3 s**.
+- **Automated QA (`--cosmic-qa`):** **909 PASS / 0 FAIL** in **52.4 s** (+4 new assertions for 1x→5x→0x→1x orbital time cycle and Reduced Motion scaling).
+- **Visual proof:** Verified `saturn_detail.png` (butterscotch bands restored, glare tamed, Cassini/Encke crisp), `jupiter_detail.png` (rich matte cloud bands, Galilean moons, refined distant asteroid belt), `lagrange_l2_detail.png` (giant background confetti eliminated), `earth_detail.png`, and `compact_1280_high_scale.png` (Sun completely unobscured in overview; `Orbits: 1x [P]` fits cleanly).
+- **Discovery for Pass 3:** `jupiter_detail.png` revealed `IsViewingEarthSystem` falsely highlights `Earth & Satellites [E]` when viewing `"Jupiter & Galilean Moons"` due to `.Contains("Moon")`.
+
+### Pass 2 Scorecard
+| # | Dimension | Baseline | Pass 1 | Pass 2 | Evidence |
+|---|-----------|----------|--------|--------|----------|
+| 1 | Core value | 8.0 | 8.0 | 8.2 | Pause/5x orbital time lets users freeze ISS/JWST or watch Keplerian motion live. |
+| 2 | User experience | 6.0 | 7.5 | 7.8 | Sun unobscured in overview; 1-key orbital pause/speed; remaining minor bug on Jupiter nav highlight queued for Pass 3. |
+| 3 | Visual craft | 6.5 | 7.0 | 8.3 | Matte gas-giant shading transforms Saturn & Jupiter; refined asteroid/Kuiper rocks remove close-up confetti. |
+| 4 | Sound & feedback | 7.5 | 8.0 | 8.0 | Instant `M` mute + live header pill maintained. |
+| 5 | Performance | 7.5 | 7.8 | 7.9 | Paused orbits early-return in `CelestialBody` & `GalacticRotator`. |
+| 6 | Code health | 7.0 | 7.5 | 7.8 | Unified `EffectiveOrbitalTimeScale` across 3 kinematic scripts; 909/909 QA pass. |
+| 7 | Reliability | 7.0 | 8.0 | 8.0 | All 909 assertions pass; `Moon` substring bug caught by visual audit for Pass 3. |
+| 8 | Accessibility | 6.5 | 7.5 | 8.2 | Added persistent Reduced Motion preference alongside Text Scale & High Contrast. |
+| 9 | Identity | 8.0 | 8.0 | 8.2 | Stronger 3D planetary realism matches the refined scientific console. |
+| 10 | Wow | 7.0 | 7.2 | 7.8 | Freezing/fast-forwarding Earth's live satellite shells & L2 halo orbits at 5x feels alive. |
+| | **Average** | **7.10** | **7.65** | **8.02** | **+0.37 this pass (+0.92 vs baseline)** |
 
 ---
 

@@ -57,11 +57,11 @@ namespace CosmicZoom.Editor
             // Create PBR, Unlit, and Additive Materials
             Material matSun = CreateMaterial("Mat_Sun", "Assets/Textures/sun_photosphere.jpg", new Color(1.0f, 0.85f, 0.5f), 0.65f, roughness: 1.0f);
             Material matSunCorona = CreateMaterial("Mat_SunCorona", "Assets/Textures/sun_corona_glow.png", new Color(1.0f, 0.75f, 0.22f, 0.85f), 1.0f, isTransparent: true);
-            Material matEarth = CreateMaterial("Mat_Earth", "Assets/Textures/earth_photosphere.jpg", Color.white, 0f, 0.2f);
-            Material matJupiter = CreateMaterial("Mat_Jupiter", "Assets/Textures/jupiter_photosphere.jpg", Color.white, 0f, 0.45f);
-            Material matSaturn = CreateMaterial("Mat_Saturn", "Assets/Textures/saturn_photosphere.jpg", Color.white, 0.02f, 0.48f);
-            Material matSaturnRings = CreateMaterial("Mat_SaturnRings", "Assets/Textures/saturn_rings.png", Color.white, 0.25f, 0.5f, isAdditive: false, isTransparent: true);
-            Material matNeptune = CreateMaterial("Mat_Neptune", "Assets/Textures/neptune_photosphere.jpg", Color.white, 0.05f, 0.35f);
+            Material matEarth = CreateMaterial("Mat_Earth", "Assets/Textures/earth_photosphere.jpg", Color.white, 0f, 0.56f);
+            Material matJupiter = CreateMaterial("Mat_Jupiter", "Assets/Textures/jupiter_photosphere.jpg", Color.white, 0f, 0.86f);
+            Material matSaturn = CreateMaterial("Mat_Saturn", "Assets/Textures/saturn_photosphere.jpg", Color.white, 0.02f, 0.90f);
+            Material matSaturnRings = CreateMaterial("Mat_SaturnRings", "Assets/Textures/saturn_rings.png", Color.white, 0.25f, 0.72f, isAdditive: false, isTransparent: true);
+            Material matNeptune = CreateMaterial("Mat_Neptune", "Assets/Textures/neptune_photosphere.jpg", Color.white, 0.05f, 0.84f);
             Material matOrbit = CreateMaterial("Mat_OrbitBoundary", "", new Color(0.12f, 0.45f, 0.85f, 0.25f), 1.0f, 0.5f, isAdditive: true);
 
             // Stage 2 Milky Way (Additive: Black space adds 0 light, zero square boundaries)

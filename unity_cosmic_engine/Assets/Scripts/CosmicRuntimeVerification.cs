@@ -409,6 +409,21 @@ namespace CosmicZoom
             Check(hud.Gallery.StepDetail(-1, catalog) && hud.Gallery.Selected == firstDetail, "Gallery detail view steps back to original object");
             hud.CloseOverlay();
 
+            // Pass 2 assertions: Orbital time control (1x -> 5x -> paused -> 1x) & Reduced Motion
+            float origTimeScale = engine.orbitalTimeScale;
+            bool origReduced = engine.reducedMotion;
+            engine.SetOrbitalTimeScale(1f);
+            engine.CycleOrbitalTimeScale();
+            Check(Mathf.Approximately(engine.orbitalTimeScale, 5f), "Orbital time cycle advances from 1x to 5x");
+            engine.CycleOrbitalTimeScale();
+            Check(Mathf.Approximately(engine.orbitalTimeScale, 0f) && Mathf.Approximately(CosmicZoomEngine.EffectiveOrbitalTimeScale, 0f), "Orbital time cycle pauses all orbital motion");
+            engine.CycleOrbitalTimeScale();
+            Check(Mathf.Approximately(engine.orbitalTimeScale, 1f), "Orbital time cycle resumes to 1x");
+            engine.SetReducedMotion(true);
+            Check(engine.reducedMotion && CosmicZoomEngine.EffectiveOrbitalTimeScale < 0.25f, "Reduced motion gently slows orbital animation");
+            engine.SetReducedMotion(origReduced);
+            engine.SetOrbitalTimeScale(origTimeScale);
+
             engine.JumpToStage(1);
             hud.SelectInstrument(1);
             hud.activeUnitSystem = UnitSystem.Dual;

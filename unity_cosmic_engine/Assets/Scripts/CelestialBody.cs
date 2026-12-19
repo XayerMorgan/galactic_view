@@ -26,15 +26,18 @@ namespace CosmicZoom
 
         private void Update()
         {
+            float dt = Time.deltaTime * CosmicZoomEngine.EffectiveOrbitalTimeScale;
+            if (dt <= 0f) return;
+
             // 1. Axial Spin (day/night cycle)
-            transform.Rotate(spinAxis, rotationSpeed * Time.deltaTime, Space.World);
+            transform.Rotate(spinAxis, rotationSpeed * dt, Space.World);
 
             // 2. Orbital Revolution (year cycle around Sun)
             if (orbitCenter != null && orbitalSpeed != 0.0f)
             {
                 // Revolution changes position without precessing the spin axis/rings.
                 Vector3 offset = transform.position - orbitCenter.position;
-                transform.position = orbitCenter.position + Quaternion.AngleAxis(orbitalSpeed * Time.deltaTime, Vector3.up) * offset;
+                transform.position = orbitCenter.position + Quaternion.AngleAxis(orbitalSpeed * dt, Vector3.up) * offset;
             }
         }
     }

@@ -106,7 +106,7 @@ namespace CosmicZoom
             navigation = new Rect(22, 116, 242, height - 242);
             instrument = new Rect(width - 384, 116, 362, height - 242);
             footer = new Rect(22, height - 103, width - 44, 83);
-            settings = new Rect(width - 374, 99, 352, 534);
+            settings = new Rect(width - 374, 99, 352, 574);
             ActiveMissionBriefingRect = ComputeMissionBriefingRect();
         }
         private Rect ComputeMissionBriefingRect()
@@ -745,6 +745,16 @@ namespace CosmicZoom
             }
             else
             {
+                // Keep floating mission callouts clear of the Sun's screen disk in Solar System overview.
+                if (Camera.main != null && engine.stage1SolarSystem != null)
+                {
+                    Vector3 sunScr = Camera.main.WorldToScreenPoint(engine.stage1SolarSystem.transform.position);
+                    if (sunScr.z > 0)
+                    {
+                        Vector2 sp = new Vector2(sunScr.x, Screen.height - sunScr.y) / InterfaceScale;
+                        skyLabelBounds.Add(new Rect(sp.x - 56f, sp.y - 56f, 112f, 112f));
+                    }
+                }
                 DrawSolarCallout(exp.LagrangeL2Hub, "L2 TELESCOPES (JWST)", "JWST, Roman, Euclid & Gaia at L2", engine.FocusOnLagrangeL2, highlight: true);
                 DrawSolarCallout(exp.TeslaRoadster, "TESLA ROADSTER", SolarSystemExpansion.GetTeslaRoadsterTelemetry(activeUnitSystem), engine.FocusOnTeslaRoadster, highlight: true);
                 DrawSolarCallout(exp.Voyager1, "VOYAGER 1", SolarSystemExpansion.GetVoyager1Telemetry(activeUnitSystem), engine.FocusOnVoyager1, highlight: true);
@@ -848,11 +858,14 @@ namespace CosmicZoom
             bool touring = engine != null && engine.isTourActive;
             if (art.Button(new Rect(right - 258, footer.y + 25, 128, 38), touring ? "Stop tour [T]" : "Guided tour [T]", touring)) engine?.ToggleTour();
             if (art.Button(new Rect(right - 414, footer.y + 25, 148, 38), "Light pulse [Space]", primary: !rightTransitOpen, enabled: !SkyActive)) engine?.FirePulse();
-            if (width > 1510)
+            float orbScale = engine != null ? engine.orbitalTimeScale : 1f;
+            string orbLabel = orbScale <= 0.01f ? "Orbits: paused [P]" : orbScale > 2f ? "Orbits: 5x [P]" : "Orbits: 1x [P]";
+            if (art.Button(new Rect(right - 560, footer.y + 25, 138, 38), orbLabel, orbScale <= 0.01f || orbScale > 2f)) engine?.CycleOrbitalTimeScale();
+            if (width > 1650)
             {
                 float tx = x + 394;
-                art.Text(new Rect(tx, footer.y + 25, right - 446 - tx, 20), touring ? $"GUIDED TOUR / SECTOR {engine.tourCurrentStage}" : "FREE EXPLORATION", 11, art.Teal);
-                art.Text(new Rect(tx, footer.y + 49, right - 446 - tx, 18), "SCHEMATIC SPATIAL SCALES", 10, art.Muted);
+                art.Text(new Rect(tx, footer.y + 25, right - 586 - tx, 20), touring ? $"GUIDED TOUR / SECTOR {engine.tourCurrentStage}" : "FREE EXPLORATION", 11, art.Teal);
+                art.Text(new Rect(tx, footer.y + 49, right - 586 - tx, 18), "SCHEMATIC SPATIAL SCALES", 10, art.Muted);
             }
         }
         private void DrawSettings()
@@ -898,6 +911,11 @@ namespace CosmicZoom
             if (art.Button(new Rect(x, y + 430, w, 32), startEarth ? "Start view: Earth orbit" : "Start view: Solar system", startEarth))
             {
                 engine?.SetStartWithEarth(!startEarth);
+            }
+            bool reduced = engine != null && engine.reducedMotion;
+            if (art.Button(new Rect(x, y + 470, w, 32), reduced ? "Reduced motion: on" : "Reduced motion: off", reduced))
+            {
+                engine?.SetReducedMotion(!reduced);
             }
         }
 
