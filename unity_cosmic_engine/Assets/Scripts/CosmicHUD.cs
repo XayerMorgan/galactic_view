@@ -247,33 +247,35 @@ namespace CosmicZoom
             art.Line(new Vector2(0, 312), new Vector2(w, 312), art.Edge);
             if (Stage == 1)
             {
+                string cur = engine != null ? (engine.currentTargetName ?? "") : "";
                 art.Text(new Rect(2, 326, w, 18), "EARTH ORBIT & SATELLITES", 10, art.Teal);
                 if (art.Button(new Rect(0, 348, w, 34), "Earth & Satellites  [E]", engine != null && engine.IsViewingEarthSystem)) engine?.FocusOnEarthOrbit();
-                if (art.Button(new Rect(0, 388, (w - 6) / 2, 32), "ISS  [I]")) engine?.FocusOnISS();
-                if (art.Button(new Rect((w + 6) / 2, 388, (w - 6) / 2, 32), "Starlink")) engine?.FocusOnStarlink();
-                if (art.Button(new Rect(0, 426, (w - 6) / 2, 32), "Moon")) engine?.FocusOnMoon();
-                if (art.Button(new Rect((w + 6) / 2, 426, (w - 6) / 2, 32), "Overview")) engine?.FocusOnOverview();
+                if (art.Button(new Rect(0, 388, (w - 6) / 2, 32), "ISS  [I]", cur.Contains("ISS"))) engine?.FocusOnISS();
+                if (art.Button(new Rect((w + 6) / 2, 388, (w - 6) / 2, 32), "Starlink", cur.Contains("Starlink"))) engine?.FocusOnStarlink();
+                if (art.Button(new Rect(0, 426, (w - 6) / 2, 32), "Moon", cur.Contains("The Moon"))) engine?.FocusOnMoon();
+                if (art.Button(new Rect((w + 6) / 2, 426, (w - 6) / 2, 32), "Overview", cur.Contains("Overview"))) engine?.FocusOnOverview();
 
                 art.Text(new Rect(2, 472, w, 18), "LAGRANGE TELESCOPES (L1 / L2)", 10, art.Amber);
                 if (art.Button(new Rect(0, 494, w, 32), "L2 Observatory Hub  [L]", engine != null && engine.IsViewingLagrangeSystem)) engine?.FocusOnLagrangeL2();
-                if (art.Button(new Rect(0, 532, (w - 6) / 2, 32), "JWST  [J]")) engine?.FocusOnJWST();
-                if (art.Button(new Rect((w + 6) / 2, 532, (w - 6) / 2, 32), "Roman")) engine?.FocusOnRoman();
-                if (art.Button(new Rect(0, 570, (w - 6) / 2, 32), "Euclid")) engine?.FocusOnEuclid();
-                if (art.Button(new Rect((w + 6) / 2, 570, (w - 6) / 2, 32), "Gaia")) engine?.FocusOnGaia();
-                if (art.Button(new Rect(0, 608, (w - 6) / 2, 32), "SOHO / L1")) engine?.FocusOnSohoDscovr();
+                if (art.Button(new Rect(0, 532, (w - 6) / 2, 32), "JWST  [J]", cur.Contains("Webb"))) engine?.FocusOnJWST();
+                if (art.Button(new Rect((w + 6) / 2, 532, (w - 6) / 2, 32), "Roman", cur.Contains("Roman"))) engine?.FocusOnRoman();
+                if (art.Button(new Rect(0, 570, (w - 6) / 2, 32), "Euclid", cur.Contains("Euclid"))) engine?.FocusOnEuclid();
+                if (art.Button(new Rect((w + 6) / 2, 570, (w - 6) / 2, 32), "Gaia", cur.Contains("Gaia"))) engine?.FocusOnGaia();
+                if (art.Button(new Rect(0, 608, (w - 6) / 2, 32), "SOHO / L1", cur.Contains("SOHO"))) engine?.FocusOnSohoDscovr();
                 if (art.Button(new Rect((w + 6) / 2, 608, (w - 6) / 2, 32), "Images ↗")) OpenObservatoryGallery("All");
 
                 art.Text(new Rect(2, 654, w, 18), "DEEP SPACE MISSIONS", 10, art.Amber);
-                if (art.Button(new Rect(0, 676, w, 32), "Tesla Roadster  [X]")) engine?.FocusOnTeslaRoadster();
-                if (art.Button(new Rect(0, 714, (w - 6) / 2, 32), "Voyager 1  [V]")) engine?.FocusOnVoyager1();
-                if (art.Button(new Rect((w + 6) / 2, 714, (w - 6) / 2, 32), "Voyager 2")) engine?.FocusOnVoyager2();
+                if (art.Button(new Rect(0, 676, w, 32), "Tesla Roadster  [X]", cur.Contains("Tesla"))) engine?.FocusOnTeslaRoadster();
+                if (art.Button(new Rect(0, 714, (w - 6) / 2, 32), "Voyager 1  [V]", cur.Contains("Voyager 1"))) engine?.FocusOnVoyager1();
+                if (art.Button(new Rect((w + 6) / 2, 714, (w - 6) / 2, 32), "Voyager 2", cur.Contains("Voyager 2"))) engine?.FocusOnVoyager2();
 
                 art.Text(new Rect(2, 760, w, 18), "PLANETS & BELTS", 10, art.Amber);
                 string[] solarTargets = { "Sun", "Mercury", "Venus", "Earth", "Mars", "Asteroid Belt", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto / Kuiper", "Halley Comet" };
+                string[] solarMatch = { "Photosphere", "Mercury", "Venus", "Earth & Satellites", "Mars", "Asteroid Belt", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto", "Halley" };
                 for (int i = 0; i < solarTargets.Length; i++)
                 {
                     Rect r = new Rect((i % 2) * (w / 2 + 2), 782 + (i / 2) * 38, w / 2 - 3, 32);
-                    if (art.Button(r, solarTargets[i])) FocusTarget(i);
+                    if (art.Button(r, solarTargets[i], cur.Contains(solarMatch[i]))) FocusTarget(i);
                 }
                 art.Text(new Rect(2, 1020, w, 140), "All 8 planets, Asteroid & Kuiper Belts, Earth LEO/MEO/GEO satellites, Sun-Earth L1/L2 telescopes (JWST, Roman, Euclid, Gaia, SOHO), Tesla Roadster & Voyager 1/2.", 12, art.Muted);
             }
@@ -348,7 +350,16 @@ namespace CosmicZoom
             }
             art.Text(new Rect(0, 170, w, 48), $"{progress * 100:0}%", 32, art.Ink, TextAnchor.MiddleCenter);
             art.Text(new Rect(0, 222, w, 20), running ? (paused ? "PAUSED" : "WAVE IN TRANSIT") : progress >= 1 ? "TRANSIT COMPLETE" : "READY TO EMIT", 10, art.Teal, TextAnchor.MiddleCenter);
-            art.Text(new Rect(0, 284, w, 36), running ? TravelTimeCalculator.FormatRawDistance(Pulse.CurrentDistanceKm, activeUnitSystem) + " traversed" : "c = " + TravelTimeCalculator.FormatRawDistance(TravelTimeCalculator.C_KM_S, activeUnitSystem) + "/s", 12, art.Muted, TextAnchor.MiddleCenter);
+            if (running || progress >= 1)
+            {
+                string milestone = TravelTimeCalculator.GetLightPulseMilestone(Stage, Pulse != null ? Pulse.CurrentDistanceKm : span);
+                art.Text(new Rect(0, 276, w, 20), milestone, 11, art.Amber, TextAnchor.MiddleCenter, bold: true);
+                art.Text(new Rect(0, 297, w, 24), TravelTimeCalculator.FormatRawDistance(Pulse != null ? Pulse.CurrentDistanceKm : span, activeUnitSystem) + " traversed", 11, art.Muted, TextAnchor.MiddleCenter);
+            }
+            else
+            {
+                art.Text(new Rect(0, 284, w, 36), "c = " + TravelTimeCalculator.FormatRawDistance(TravelTimeCalculator.C_KM_S, activeUnitSystem) + "/s", 12, art.Muted, TextAnchor.MiddleCenter);
+            }
             if (art.Button(new Rect(0, 331, w, 42), running ? "Restart light pulse" : "Emit light pulse  [Space]", primary: true, enabled: !SkyActive)) engine?.FirePulse();
             if (art.Button(new Rect(0, 381, w, 34), paused ? "Resume wave" : "Pause wave", paused, enabled: running)) Pulse?.TogglePause();
             art.Text(new Rect(0, 433, w, 18), "PLAYBACK RATE", 10, art.Muted);

@@ -74,7 +74,7 @@ namespace CosmicZoom
                 currentTargetName.Contains("Hubble") ||
                 currentTargetName.Contains("GPS") ||
                 currentTargetName.Contains("Geostationary") ||
-                currentTargetName.Contains("Moon"));
+                currentTargetName.Contains("The Moon"));
 
         public bool IsViewingLagrangeSystem =>
             activeStageIndex == 1 && (

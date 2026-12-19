@@ -253,5 +253,46 @@ namespace CosmicZoom
                 _ => $"{gly:F1} Billion Light-Years ({FormatCompactNumber(distanceKm)} km)"
             };
         }
+
+        public static string GetLightPulseMilestone(int stage, double distanceKm)
+        {
+            if (distanceKm <= 0) return "Ready at origin";
+            if (stage == 1)
+            {
+                double au = distanceKm / AU_KM;
+                if (au < 0.39) return "Leaving solar photosphere";
+                if (au < 0.72) return "Passing Mercury · 3.2 light-min";
+                if (au < 1.00) return "Passing Venus · 6.0 light-min";
+                if (au < 1.52) return "Crossing Earth & Moon · 8.3 light-min";
+                if (au < 2.77) return "Passing Mars · 12.7 light-min";
+                if (au < 5.20) return "Crossing Asteroid Belt · 23 light-min";
+                if (au < 9.54) return "Passing Jupiter · 43.3 light-min";
+                if (au < 19.19) return "Passing Saturn & Rings · 1h 19m";
+                if (au < 30.07) return "Passing Uranus · 2h 40m";
+                return "Crossing Neptune & Kuiper Belt · 4h 10m+";
+            }
+            if (stage == 2)
+            {
+                double ly = distanceKm / LY_KM;
+                if (ly < 10000) return "Leaving Orion Spur";
+                if (ly < 26000) return "Crossing Sagittarius Arm";
+                if (ly < 55000) return "Passing Galactic Core · 26,000 ly";
+                if (ly < 85000) return "Spanning Perseus & Outer Arms";
+                return "Reaching Milky Way rim · 100,000 ly";
+            }
+            if (stage == 3)
+            {
+                double mly = distanceKm / MLY_KM;
+                if (mly < 2.5) return "Crossing Milky Way halo";
+                if (mly < 3.0) return "Reaching Andromeda (M31) · 2.5M ly";
+                if (mly < 6.5) return "Passing Triangulum (M33) · 3.0M ly";
+                return "Spanning Local Group · 10M ly";
+            }
+            double gly = distanceKm / GLY_KM;
+            if (gly < 5.0) return "Leaving Laniakea Supercluster";
+            if (gly < 30.0) return "Traversing Cosmic Web filaments";
+            if (gly < 70.0) return "Crossing deep-field galaxy epoch";
+            return "Approaching Particle Horizon · 93B ly";
+        }
     }
 }

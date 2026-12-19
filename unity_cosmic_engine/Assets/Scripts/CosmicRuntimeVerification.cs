@@ -390,6 +390,10 @@ namespace CosmicZoom
             engine.FocusOnJupiter();
             yield return new WaitForSeconds(1.4f);
             Check(engine.currentTargetTransform != null && engine.currentTargetTransform.name == "Jupiter", "Jupiter focus resolves the body rather than an orbit");
+            Check(!engine.IsViewingEarthSystem && !engine.IsViewingLagrangeSystem, "Jupiter & Galilean Moons does not falsely highlight Earth Orbit");
+            string milestoneEarth = TravelTimeCalculator.GetLightPulseMilestone(1, TravelTimeCalculator.AU_KM * 1.1);
+            string milestoneGalactic = TravelTimeCalculator.GetLightPulseMilestone(2, TravelTimeCalculator.LY_KM * 30000);
+            Check(milestoneEarth.Contains("Earth") && milestoneGalactic.Contains("Galactic Core"), "Light-pulse milestones report accurate cosmic checkpoints");
             yield return Capture("jupiter_detail");
 
             // Pass 1 assertions: L2 state exclusivity, mission briefing rect, exit confirm modal, human-readable distances, gallery stepping

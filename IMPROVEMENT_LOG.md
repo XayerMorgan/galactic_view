@@ -44,6 +44,42 @@
 - **Baseline method:** Inspect real rendered screenshots across all stages, close-ups, and resolutions before touching code. Run full Unity batch build + `--cosmic-qa` + `--capture-showcase` to verify every pass with visual and assertion evidence.
 - **Pass 1 lesson:** In PowerShell 5.1, `Start-Process -ArgumentList @(...)` does not auto-quote arguments containing spaces (`D:\Vibe Code Repo\...`), causing Unity `-batchmode` to hang. Always pass a single pre-quoted string to `-ArgumentList` and check build/QA exit codes + log timestamps.
 - **Pass 2 lesson:** Visually inspecting `jupiter_detail.png` caught a subtle string-matching bug (`"Jupiter & Galilean Moons"` falsely triggering `IsViewingEarthSystem` via `.Contains("Moon")`). Always audit string-based UI state selectors against *every* target name and inspect every planet close-up screenshot.
+- **Pass 3 lesson:** Combining `--cosmic-qa` with `--capture-showcase` in a single post-build verification run keeps both regression evidence and public README visuals permanently synchronized. Next run should add an automated check that no Navigation button is falsely active across all 12 planets and 8 missions.
+
+---
+
+## Pass 3: Live Light-Pulse Cosmic Milestones, Active Target Highlights, Jupiter Fix & Asset Cleanup (2026-12-19)
+
+### Critique & Chosen Fixes
+1. **Bugfix & Orientation:** Fixed `IsViewingEarthSystem` to match `"The Moon"` instead of `"Moon"` (eliminating the false Earth Orbit highlight on `"Jupiter & Galilean Moons"`), and added active selection highlighting across all Stage 1 Navigation buttons (planets, satellites, Lagrange telescopes, and deep-space missions).
+2. **The Wow Pass:** Added `TravelTimeCalculator.GetLightPulseMilestone(stage, distanceKm)` and wired a live bold amber cosmic-checkpoint readout directly beneath the Light Transit dial (`Crossing Asteroid Belt · 23 light-min`, `Passing Jupiter · 43.3 light-min`, `Passing Galactic Core · 26,000 ly`, `Reaching Andromeda (M31) · 2.5M ly`, etc.) across all 4 cosmic scales.
+3. **Isolated Waste Cleanup (separate commit):** Verified zero text and zero Unity GUID references across the repository, then removed 7 dead/duplicate files (**3.04 MB**): `cosmic_web_simulation.jpg`, `milky_way_disk.jpg`, `andromeda_galaxy_disk.jpg` (+ `.meta` files) and stale `visual_tests/interface-repair/flagship_detail.png`. Refreshed `docs/screenshots/` via `--capture-showcase`.
+
+### Verification Evidence
+- **Build:** `Unity 6000.6.0f1` batch build `ExitCode=0` in **17.2 s**.
+- **Automated QA (`--cosmic-qa`):** **911 PASS / 0 FAIL** in **52.5 s** (+2 new assertions for Jupiter highlight exclusivity and Light-Pulse milestones; **+13 total new assertions** over 898 baseline).
+- **Showcase Refresh (`--capture-showcase`):** `ExitCode=0`, refreshed all 6 README screenshots.
+- **Visual proof:** Verified `pulse_paused.png` (`Crossing Asteroid Belt · 23 light-min` + `464.8M km traversed`), `jupiter_detail.png` (clean unhighlighted `Earth & Satellites [E]`), `docs/screenshots/saturn_cassini_rings.png` (crisp readable viewport heading over Saturn's bright rings), and `docs/screenshots/lagrange_l2_jwst.png` (zero overlap, clean L2 backdrop).
+
+### Pass 3 Scorecard (Final)
+| # | Dimension | Baseline | Pass 1 | Pass 2 | Pass 3 | Evidence |
+|---|-----------|----------|--------|--------|--------|----------|
+| 1 | Core value | 8.0 | 8.0 | 8.2 | 8.5 | 4 cosmic scales, 142 offline photos, orbital time control, and live light-pulse planetary/galactic milestones pass 911/911 QA checks. |
+| 2 | User experience | 6.0 | 7.5 | 7.8 | 8.4 | Safe Escape exit modal, zero Mission Briefing click-through/overlap, exclusive active nav highlights for every target, compact distances, 1-key mute/pause, and arrow-key gallery browsing. |
+| 3 | Visual craft | 6.5 | 7.0 | 8.3 | 8.5 | Matte gas-giant shading, delicate asteroid/Kuiper belts, high-contrast viewport scrims, and refreshed 1080p showcase captures. |
+| 4 | Sound & feedback | 7.5 | 8.0 | 8.0 | 8.2 | 9 normalized streaming tracks, narration ducking, 8 ElevenLabs briefings, instant `M` mute with live header indicator. |
+| 5 | Performance | 7.5 | 7.8 | 7.9 | 8.0 | Eliminated `CosmicGallery` per-frame `OnGUI` allocations; paused orbits skip kinematic updates; 17.2 s incremental builds. |
+| 6 | Code health | 7.0 | 7.5 | 7.8 | 8.2 | +13 new automated QA assertions (911/911), 3.04 MB dead texture/screenshot waste removed in isolated commit. |
+| 7 | Reliability | 7.0 | 8.0 | 8.0 | 8.5 | Fixed Escape instant-quit, L2/Earth collision, and Jupiter `"Moon"` collision; 0 failures across 911 checks. |
+| 8 | Accessibility | 6.5 | 7.5 | 8.2 | 8.4 | >4.5:1 scrims over bright 3D scenes, Reduced Motion toggle, Text Scale, High Contrast, and keyboard Gallery navigation. |
+| 9 | Identity | 8.0 | 8.0 | 8.2 | 8.4 | Cohesive Astronautica dark-slate/amber/teal scientific console and bespoke astronomical visuals. |
+| 10 | Wow | 7.0 | 7.2 | 7.8 | 8.5 | Live cosmic Light-Pulse milestones (`Crossing Asteroid Belt · 23 light-min`) + 5x/Paused orbital time control elevate the signature moments. |
+| | **Average** | **7.10** | **7.65** | **8.02** | **8.36** | **+0.34 this pass (+1.26 total verified gain)** |
+
+### Next Run Targets
+1. **Interactive 3D Planet Picking (Click-to-Focus):** Add raycast click-to-focus on all 8 planets, Pluto, and major moons directly in the 3D viewport (with drag-cancellation like the Milky Way Sun beacon) so users can explore without touching the sidebar.
+2. **Observatory Night-Sky Visual Polish:** Enhance `CelestialMessierCatalog` star magnitude brightness/color temperature (O/B blue-white to M warm-orange) and constellation line subtlety so `observatory.png` feels like a breathtaking dark-sky site.
+3. **Interactive Briefing Playback Progress Bar:** Add a slim live progress bar and elapsed/total time indicator inside the Mission Briefing Card while an ElevenLabs audio briefing is playing.
 
 ---
 
