@@ -294,5 +294,29 @@ namespace CosmicZoom
             if (gly < 70.0) return "Crossing deep-field galaxy epoch";
             return "Approaching Particle Horizon · 93B ly";
         }
+
+        public static string FormatCameraRange(int stage, float cameraDistance, UnitSystem units)
+        {
+            float d = Mathf.Max(0.1f, cameraDistance);
+            if (stage == 1)
+            {
+                // Stage 1 schematic calibration: 225 scene units spans ~60.14 AU
+                double au = d * (60.14 / 225.0);
+                if (au < 0.25) return "Range ~" + FormatRawDistance(au * AU_KM, units);
+                return $"Range ~{au:0.0} AU";
+            }
+            if (stage == 2)
+            {
+                double ly = d * (100000.0 / 235.0);
+                return $"Range ~{ly:N0} ly";
+            }
+            if (stage == 3)
+            {
+                double mly = d * (10.0 / 220.0);
+                return $"Range ~{mly:0.0}M ly";
+            }
+            double gly = d * (93.0 / 240.0);
+            return $"Range ~{gly:0.0}B ly";
+        }
     }
 }

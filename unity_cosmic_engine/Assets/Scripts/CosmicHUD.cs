@@ -573,7 +573,7 @@ namespace CosmicZoom
             }
             string readoutLine = SkyActive
                 ? $"Bearing {messierCatalog.ViewAzimuth:000}°  /  Field of view {messierCatalog.ViewFieldOfView:0}°"
-                : engine != null ? engine.currentTargetName : "Survey camera";
+                : engine != null ? engine.currentTargetName + "  ·  " + TravelTimeCalculator.FormatCameraRange(Stage, engine.cameraDistance, activeUnitSystem) : "Survey camera";
             if (!SkyActive && engine != null && Stage == 1)
             {
                 if (engine.currentTargetName.Contains("Tesla"))

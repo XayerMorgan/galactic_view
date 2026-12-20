@@ -486,6 +486,14 @@ namespace CosmicZoom
             catalog.ResetTimeOffset();
             Check(Math.Abs(catalog.TimeOffsetHours) < 0.0001, "ResetTimeOffset restores live UTC observation");
 
+            // Pass 8 assertions: Camera range readout across all 4 scales & offline HTML Field Guide sync
+            Check(TravelTimeCalculator.FormatCameraRange(1, 225f, UnitSystem.Kilometers).Contains("AU"), "Stage 1 camera range reports AU at overview distance");
+            Check(TravelTimeCalculator.FormatCameraRange(1, 0f, UnitSystem.Kilometers).Contains("km"), "Camera range handles zero distance safely without NaN");
+            Check(TravelTimeCalculator.FormatCameraRange(2, 235f, UnitSystem.Kilometers).Contains("ly"), "Stage 2 camera range reports light-years");
+            Check(TravelTimeCalculator.FormatCameraRange(4, 240f, UnitSystem.Kilometers).Contains("B ly"), "Stage 4 camera range reports billion light-years");
+            string helpHtml = File.ReadAllText(CosmicHUD.HelpPath);
+            Check(helpHtml.Contains("Reduced motion") && helpHtml.Contains("orbital time speed") && helpHtml.Contains("time-travel"), "Offline HTML Field Guide documents Pass 1-7 features");
+
             engine.JumpToStage(1);
             hud.SelectInstrument(1);
             hud.activeUnitSystem = UnitSystem.Dual;

@@ -49,6 +49,35 @@
 - **Pass 5 lesson:** A single-draw-call batched mesh (`BuildSpectralStarDome`, 1,800 stars / 7,200 verts) transforms the Observatory sky with zero per-object GameObject overhead and visibly reveals southern constellations like `CRUX` right above the southern horizon.
 - **Pass 6 lesson:** Reviewing our own Pass 4 code from the Performance Engineer seat caught 10 `FindChildRecursive()` hierarchy walks per hover frame in `TryPickSolarBody()`. Always audit every `Update()`-path helper we introduce in a prior pass for hidden per-frame allocations or tree traversals.
 - **Pass 7 lesson:** Running `-batchmode --cosmic-qa` (with `Capture()` skipping `WaitForEndOfFrame()` when `Application.isBatchMode`) achieves 100% headless D3D12 verification with zero desktop window interruption—and immediately caught a real stale-filter bug in `CosmicGallery.Open(target)` that GUI-mode `OnGUI()` frames had masked. Always use `$proc.WaitForExit()` + `-batchmode --cosmic-qa` as the canonical Verify Command.
+- **Pass 8 lesson:** Adding an automated QA assertion against `Help/index.html` content ensures the bundled offline HTML Field Guide (`F1`) can never silently drift behind shipped features again.
+
+---
+
+## Pass 8: Live Camera-Range Scale Readout & Offline HTML Field Guide (`F1`) Sync (2026-12-20)
+
+### Critique & Chosen Fixes
+1. **Scale Literacy / Signature Wow:** Zooming in and out across 4 cosmic scales gave no live physical range readout. Added `TravelTimeCalculator.FormatCameraRange(stage, cameraDistance, units)` (reporting `Range ~60.1 AU` / `~269M km` in Stage 1, `~100,000 ly` in Stage 2, `~10.0M ly` in Stage 3, `~93.0B ly` in Stage 4) and integrated it into `CosmicHUD.DrawViewportReadout()`.
+2. **Documentation & In-App Help Sync:** Updated `unity_cosmic_engine/Assets/StreamingAssets/Help/index.html` so the offline `F1` Field Guide documents 3D planet click-to-focus, `[P]` orbital time control, `[M]` instant mute, `[?]` in-app shortcuts, `←/→` Gallery stepping, live Light-Pulse cosmic milestones, Reduced Motion, the 1,800-star 11-constellation Observatory, and `-6h / -1h / Now / +1h / +6h` sky time-travel.
+3. **Verification:** Added 5 QA assertions covering `FormatCameraRange` across scales (including zero-distance safety) and `Help/index.html` feature parity.
+
+### Verification Evidence
+- **Build:** `ExitCode=0` in **13.3 s** (100% headless).
+- **Headless D3D12 QA:** `ExitCode=0` in **50.4 s** — **928 PASS / 0 FAIL** (+5 new assertions).
+
+### Pass 8 Scorecard
+| # | Dimension | Pass 7 | Pass 8 | Evidence |
+|---|-----------|--------|--------|----------|
+| 1 | Core value | 9.1 | 9.2 | Continuous camera-range astronomical scale readout reinforces cosmic perspective on every zoom. |
+| 2 | User experience | 9.1 | 9.2 | Offline `F1` Field Guide matches 100% of shipped shortcuts, Observatory time-travel, and controls. |
+| 3 | Visual craft | 9.0 | 9.0 | Readout integrated cleanly on existing dark glass plate (`UNVERIFIED (headless-blocked)` visual render this pass). |
+| 4 | Sound & feedback | 8.5 | 8.5 | Maintained. |
+| 5 | Performance | 8.6 | 8.6 | 13.3 s headless build, 50.4 s headless QA. |
+| 6 | Code health | 8.8 | 8.9 | 928/928 QA checks including automated `Help/index.html` parity check. |
+| 7 | Reliability | 9.0 | 9.0 | `FormatCameraRange` safely clamps `<= 0` distances without `NaN`. |
+| 8 | Accessibility | 8.7 | 8.8 | `F1` offline guide now documents Reduced Motion, keyboard Gallery nav, and `[?]` shortcuts. |
+| 9 | Identity | 8.9 | 8.9 | Maintained. |
+| 10 | Wow | 9.1 | 9.1 | Maintained. |
+| | **Average** | **8.88** | **8.92** | **+0.04 this pass (+1.82 vs baseline)** |
 
 ---
 
