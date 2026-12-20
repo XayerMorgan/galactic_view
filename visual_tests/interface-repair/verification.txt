@@ -526,10 +526,15 @@ PASS Stage 1 visibility of root 1
 PASS Stage 1 visibility of root 2
 PASS Stage 1 visibility of root 3
 PASS Stage 1 visibility of root 4
+PASS Supported material on Orbit_Mercury_0.39AU
+PASS Supported material on Orbit_Venus_0.72AU
 PASS Supported material on Orbit_Earth_1AU
+PASS Supported material on Orbit_Mars_1.52AU
 PASS Supported material on Orbit_Jupiter_5AU
 PASS Supported material on Orbit_Saturn_9AU
+PASS Supported material on Orbit_Uranus_19AU
 PASS Supported material on Orbit_Neptune_30AU
+PASS Supported material on Orbit_Pluto_39AU
 PASS Supported material on Earth
 PASS Supported material on Earth_AtmosphereGlow
 PASS Supported material on Jupiter
@@ -538,6 +543,154 @@ PASS Supported material on Saturn
 PASS Supported material on Saturn_Rings
 PASS Supported material on Sun_Photosphere
 PASS Supported material on Sun_Corona_Halo
+PASS Supported material on Mercury
+PASS Supported material on Venus
+PASS Supported material on Mars
+PASS Supported material on Uranus
+PASS Supported material on Uranus_Ring
+PASS Supported material on Main_Asteroid_Belt
+PASS Supported material on Ceres
+PASS Supported material on Kuiper_Belt
+PASS Supported material on Pluto
+PASS Supported material on Comet_Nucleus
+PASS Supported material on Comet_Tail
+PASS Supported material on Orbit_Halley_Comet
+PASS Supported material on Io
+PASS Supported material on Europa
+PASS Supported material on Ganymede
+PASS Supported material on Callisto
+PASS Supported material on Titan
+PASS Supported material on Orbit_Moon
+PASS Supported material on Moon
+PASS Supported material on Orbit_ISS_LEO
+PASS Supported material on Truss
+PASS Supported material on Modules
+PASS Supported material on Solar_L1
+PASS Supported material on Solar_L2
+PASS Supported material on Solar_R1
+PASS Supported material on Solar_R2
+PASS Supported material on Orbit_Starlink_Shell1
+PASS Supported material on Starlink_Constellation
+PASS Supported material on Starlink_0_1
+PASS Supported material on Starlink_0_2
+PASS Supported material on Starlink_0_3
+PASS Supported material on Starlink_0_4
+PASS Supported material on Starlink_0_5
+PASS Supported material on Starlink_0_6
+PASS Supported material on Starlink_0_7
+PASS Supported material on Starlink_0_8
+PASS Supported material on Starlink_0_9
+PASS Supported material on Starlink_0_10
+PASS Supported material on Starlink_0_11
+PASS Supported material on Starlink_0_12
+PASS Supported material on Starlink_0_13
+PASS Supported material on Starlink_0_14
+PASS Supported material on Starlink_0_15
+PASS Supported material on Starlink_0_16
+PASS Supported material on Starlink_0_17
+PASS Supported material on Orbit_Starlink_Shell2
+PASS Supported material on Starlink_1_0
+PASS Supported material on Starlink_1_1
+PASS Supported material on Starlink_1_2
+PASS Supported material on Starlink_1_3
+PASS Supported material on Starlink_1_4
+PASS Supported material on Starlink_1_5
+PASS Supported material on Starlink_1_6
+PASS Supported material on Starlink_1_7
+PASS Supported material on Starlink_1_8
+PASS Supported material on Starlink_1_9
+PASS Supported material on Starlink_1_10
+PASS Supported material on Starlink_1_11
+PASS Supported material on Orbit_Starlink_Shell3
+PASS Supported material on Starlink_2_0
+PASS Supported material on Starlink_2_1
+PASS Supported material on Starlink_2_2
+PASS Supported material on Starlink_2_3
+PASS Supported material on Starlink_2_4
+PASS Supported material on Starlink_2_5
+PASS Supported material on Starlink_2_6
+PASS Supported material on Starlink_2_7
+PASS Supported material on Starlink_2_8
+PASS Supported material on Starlink_2_9
+PASS Supported material on Starlink_2_10
+PASS Supported material on Starlink_2_11
+PASS Supported material on Orbit_Hubble_LEO
+PASS Supported material on Body
+PASS Supported material on Panels
+PASS Supported material on Orbit_LEO_Polar_SSO
+PASS Supported material on LEO_Weather_Sat_0
+PASS Supported material on LEO_Weather_Sat_1
+PASS Supported material on LEO_Weather_Sat_2
+PASS Supported material on LEO_Weather_Sat_3
+PASS Supported material on LEO_Weather_Sat_4
+PASS Supported material on LEO_Weather_Sat_5
+PASS Supported material on Orbit_GPS_MEO_1
+PASS Supported material on GPS_Constellation_MEO
+PASS Supported material on GPS_Sat_0_1
+PASS Supported material on GPS_Sat_0_2
+PASS Supported material on GPS_Sat_0_3
+PASS Supported material on Orbit_GPS_MEO_2
+PASS Supported material on GPS_Sat_1_0
+PASS Supported material on GPS_Sat_1_1
+PASS Supported material on GPS_Sat_1_2
+PASS Supported material on GPS_Sat_1_3
+PASS Supported material on Orbit_GPS_MEO_3
+PASS Supported material on GPS_Sat_2_0
+PASS Supported material on GPS_Sat_2_1
+PASS Supported material on GPS_Sat_2_2
+PASS Supported material on GPS_Sat_2_3
+PASS Supported material on Orbit_GEO_Belt
+PASS Supported material on GEO_Comms_Belt
+PASS Supported material on GEO_Sat_1
+PASS Supported material on GEO_Sat_2
+PASS Supported material on GEO_Sat_3
+PASS Supported material on GEO_Sat_4
+PASS Supported material on GEO_Sat_5
+PASS Supported material on GEO_Sat_6
+PASS Supported material on GEO_Sat_7
+PASS Supported material on GEO_Sat_8
+PASS Supported material on GEO_Sat_9
+PASS Supported material on GEO_Sat_10
+PASS Supported material on GEO_Sat_11
+PASS Supported material on GEO_Sat_12
+PASS Supported material on GEO_Sat_13
+PASS Supported material on L2_Halo_Orbit
+PASS Supported material on L2_Point_Marker
+PASS Supported material on Sunshield_Layer1
+PASS Supported material on Sunshield_Layer2
+PASS Supported material on Primary_Mirror_Gold
+PASS Supported material on Secondary_Mirror
+PASS Supported material on Mirror_Boom
+PASS Supported material on Optical_Tube
+PASS Supported material on Aperture_Baffle
+PASS Supported material on Solar_Sunshield_Wall
+PASS Supported material on Service_Module
+PASS Supported material on Telescope_Tube
+PASS Supported material on Sunshield_Wall
+PASS Supported material on Sunshield_Disc
+PASS Supported material on Payload_Tent
+PASS Supported material on Thermal_Ring
+PASS Supported material on L1_Halo_Orbit
+PASS Supported material on L1_Point_Marker
+PASS Supported material on Body
+PASS Supported material on Panels
+PASS Supported material on Orbit_Tesla_Roadster
+PASS Supported material on UpperStage
+PASS Supported material on RoadsterChassis
+PASS Supported material on Windshield
+PASS Supported material on StarmanHelmet
+PASS Supported material on HighGainDish
+PASS Supported material on Bus
+PASS Supported material on RTG_Boom
+PASS Supported material on Magnetometer_Boom
+PASS Supported material on GoldenRecord
+PASS Supported material on Trajectory_Voyager_1
+PASS Supported material on HighGainDish
+PASS Supported material on Bus
+PASS Supported material on RTG_Boom
+PASS Supported material on Magnetometer_Boom
+PASS Supported material on GoldenRecord
+PASS Supported material on Trajectory_Voyager_2
 PASS Stage 2 visibility of root 1
 PASS Stage 2 visibility of root 2
 PASS Stage 2 visibility of root 3
@@ -741,6 +894,43 @@ PASS Sector jump cancels an in-progress telescope slew
 PASS Sun focus resolves the nested FBX body
 PASS Saturn focus resolves the body rather than an orbit or ring
 PASS Jupiter focus resolves the body rather than an orbit
+PASS Jupiter & Galilean Moons does not falsely highlight Earth Orbit
+PASS Light-pulse milestones report accurate cosmic checkpoints
+PASS L2 Lagrange focus does not falsely highlight Earth Orbit
+PASS Mission Briefing Card rect is computed and registered for occlusion
+PASS Exit confirmation opens cleanly and blocks scene input
+PASS CloseOverlay dismisses exit confirmation
+PASS Large distances use human-readable compact notation: 193.9M km
+PASS Gallery detail view steps forward to next object
+PASS Gallery detail view steps back to original object
+PASS Orbital time cycle advances from 1x to 5x
+PASS Orbital time cycle pauses all orbital motion
+PASS Orbital time cycle resumes to 1x
+PASS Reduced motion gently slows orbital animation
+PASS 3D planet picker resolves Jupiter from screen projection
+PASS None of the 8 non-Earth planets falsely activate Earth Orbit or Lagrange highlights
+PASS Audio narration progress stays within [0, 1]
+PASS Observatory vault includes 11+ constellations including southern anchors: 11
+PASS Spectral dark-sky star dome batches 1,500+ stars in a single mesh
+PASS In-app [?] Controls overlay opens and blocks scene input
+PASS CloseOverlay dismisses in-app [?] Controls overlay
+PASS Observatory +6h time offset advances LST by ~6.016 sidereal hours: 6.016
+PASS Time offset rejects NaN input safely
+PASS Time offset rejects Infinity input safely
+PASS Time offset clamps extreme values to +/-1 year
+PASS ResetTimeOffset restores live UTC observation
+PASS Stage 1 camera range reports AU at overview distance
+PASS Camera range handles zero distance safely without NaN
+PASS Stage 2 camera range reports light-years
+PASS Stage 4 camera range reports billion light-years
+PASS Offline HTML Field Guide documents Pass 1-7 features
+PASS FormatDuration handles Infinity and negative values safely
+PASS FormatCompactNumber handles zero and extreme magnitudes safely
+PASS Light-pulse milestone handles negative distance safely
+PASS Gallery handles 500-char non-matching search and empty StepDetail safely
+PASS Gallery treats whitespace-only search as unfiltered
+PASS Audio controller ignores out-of-range track indices and unknown briefing keys
+PASS Rapid stage switching cancels in-flight light pulses cleanly
 PASS Full to minimal mode
 PASS HUD cycle restores full mode
 Failures: 0

@@ -210,7 +210,7 @@ namespace CosmicZoom
             art.Line(c + new Vector2(-7, 9), c + new Vector2(0, -11), art.Ink, 2);
             art.Line(c + new Vector2(0, -11), c + new Vector2(7, 9), art.Ink, 2);
             art.Text(new Rect(98, 31, 290, 26), "A S T R O N A U T I C A", 19, art.Ink, bold: true);
-            art.Text(new Rect(100, 62, 290, 16), "DEEP SPACE SURVEY  /  COSMIC EXPLORER", 10, art.Muted);
+            art.Text(new Rect(100, 62, 310, 16), $"DEEP SPACE SURVEY  /  COSMIC EXPLORER  ·  v{Application.version}", 10, art.Muted);
             if (width > 1380)
             {
                 art.Text(new Rect(420, 32, width - 1120, 20), SkyActive ? "OBSERVATORY / CELESTIAL VAULT" : $"SECTOR 0{Stage} / {StageNames[Stage - 1].ToUpperInvariant()}", 12, art.Teal);
@@ -954,7 +954,7 @@ namespace CosmicZoom
             }
             bool previousContrast = art.HighContrast;
             art.HighContrast = true;
-            art.Panel(settings, "03", "PREFERENCES");
+            art.Panel(settings, "03", $"PREFERENCES  ·  v{Application.version}");
             if (art.Button(new Rect(settings.xMax - 42, settings.y + 10, 32, 32), "×")) { showSettings = false; art.HighContrast = previousContrast; return; }
             art.HighContrast = previousContrast;
             float x = settings.x + 16, y = settings.y + 54, w = settings.width - 32;
@@ -1045,7 +1045,7 @@ namespace CosmicZoom
         {
             art.Fill(new Rect(0, 0, width, height), new Color(0.005f, 0.012f, 0.018f, 0.72f));
             Rect modal = new Rect((width - 360f) * 0.5f, (height - 172f) * 0.5f, 360f, 172f);
-            art.Panel(modal, "00", "EXIT ASTRONAUTICA");
+            art.Panel(modal, "00", $"EXIT ASTRONAUTICA  v{Application.version}");
             art.Text(new Rect(modal.x + 22, modal.y + 58, modal.width - 44, 42), "Close the deep space survey console and exit to desktop?", 13, art.Ink);
             float bw = (modal.width - 56f) * 0.5f;
             if (art.Button(new Rect(modal.x + 22, modal.yMax - 54, bw, 36), "Cancel  [Esc]")) showExitConfirm = false;
