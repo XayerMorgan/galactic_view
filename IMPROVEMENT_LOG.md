@@ -47,6 +47,41 @@
 - **Pass 3 lesson:** Combining `--cosmic-qa` with `--capture-showcase` in a single post-build verification run keeps both regression evidence and public README visuals permanently synchronized. Next run should add an automated check that no Navigation button is falsely active across all 12 planets and 8 missions.
 - **Pass 4 lesson:** A previously running `CosmicZoomEngine.exe` locks the player binary during Unity batch builds. Always check for and close any idle `CosmicZoomEngine.exe` process before launching Unity batch builds, and initialize `out` variables before short-circuit `&&` expressions in C#.
 - **Pass 5 lesson:** A single-draw-call batched mesh (`BuildSpectralStarDome`, 1,800 stars / 7,200 verts) transforms the Observatory sky with zero per-object GameObject overhead and visibly reveals southern constellations like `CRUX` right above the southern horizon.
+- **Pass 6 lesson:** Reviewing our own Pass 4 code from the Performance Engineer seat caught 10 `FindChildRecursive()` hierarchy walks per hover frame in `TryPickSolarBody()`. Always audit every `Update()`-path helper we introduce in a prior pass for hidden per-frame allocations or tree traversals.
+
+---
+
+## Pass 6: Zero-Allocation 3D Planet Picker Cache, In-App `[?]` Controls Overlay & README Sync (2026-12-20)
+
+### Critique & Chosen Fixes
+1. **Performance Foundation:** `CosmicZoomEngine.TryPickSolarBody()` (added in Pass 4) called `FindChildRecursive()` 10 times per hover frame on Stage 1. Replaced with a one-time `cachedSolarBodies` struct array (`EnsureSolarBodyCache()`), reducing per-frame hover picking to **0 allocations and 0 hierarchy traversals**.
+2. **UX & Discoverability:** Added a native in-app `05 / KEYBOARD & NAVIGATION SHORTCUTS` modal overlay triggered by `?` (or Settings → `Shortcuts [?]`) and dismissed by `Esc`, featuring two clean columns of amber/teal keycap badges covering every flight, 3D-click, orbital-time, observatory, audio, and gallery shortcut. Synced `README.md` controls table with all Run 1 & Run 2 features.
+3. **Verification:** Added QA assertions verifying `ToggleControlsOverlay()` / `CloseOverlay()` input blocking and captured `controls_overlay.png` for visual audit.
+
+### Verification Evidence
+- **Build:** `Unity 6000.6.0f1` batch build `ExitCode=0` in **16.2 s**.
+- **Automated QA (`--cosmic-qa`):** **918 PASS / 0 FAIL** in **52.5 s** (+2 new assertions; **+20 total new assertions** over Phase 0 baseline of 898).
+- **Visual proof:** Verified `controls_overlay.png` — crisp two-column Astronautica modal, zero text clipping, clean dimmed backdrop.
+
+### Pass 6 Scorecard (Run 2 Final)
+| # | Dimension | Baseline | Pass 3 | Pass 4 | Pass 5 | Pass 6 | Evidence |
+|---|-----------|----------|--------|--------|--------|--------|----------|
+| 1 | Core value | 8.0 | 8.5 | 8.7 | 8.9 | **9.0** | 4 scales, 3D click-to-focus on all 12 bodies, 1,800-star 11-constellation dark-sky Observatory, 142 offline images, live Light-Pulse milestones & orbital time control pass 918/918 QA checks. |
+| 2 | User experience | 6.0 | 8.4 | 8.7 | 8.8 | **9.0** | Instant in-app `[?]` shortcut cheatsheet, drag-safe 3D planet picking + hover reticle, safe `Esc` modal, zero click-through/overlap, 1-key mute/pause, arrow-key gallery stepping. |
+| 3 | Visual craft | 6.5 | 8.5 | 8.5 | 8.9 | **9.0** | Matte gas-giant shading, delicate asteroid/Kuiper belts, sparkling spectral Observatory dome, high-contrast scrims, and bespoke `05` Controls modal. |
+| 4 | Sound & feedback | 7.5 | 8.2 | 8.5 | 8.5 | **8.5** | 9 normalized streaming tracks, narration ducking, 8 ElevenLabs briefings with live progress bar + timer, instant `M` mute pill. |
+| 5 | Performance | 7.5 | 8.0 | 8.0 | 8.1 | **8.5** | Eliminated 10 `FindChildRecursive()` tree walks/frame in 3D picker; 1,800 Observatory stars in 1 draw call; zero per-frame `CosmicGallery` allocations; 16.2 s build. |
+| 6 | Code health | 7.0 | 8.2 | 8.3 | 8.4 | **8.6** | 918/918 automated QA assertions (+20 over baseline), zero dead texture waste, synced README & materials. |
+| 7 | Reliability | 7.0 | 8.5 | 8.7 | 8.7 | **8.8** | Automated 8-planet exclusivity audit, safe `Esc` exit confirm, zero errors across 918 checks. |
+| 8 | Accessibility | 6.5 | 8.4 | 8.4 | 8.5 | **8.7** | In-app `[?]` keyboard guide, Reduced Motion, Text Scale, High Contrast, >4.5:1 viewport scrims, keyboard Gallery navigation. |
+| 9 | Identity | 8.0 | 8.4 | 8.5 | 8.7 | **8.9** | Every screen—Solar System, Observatory, Gallery, and `[?]` Shortcuts—shares one unmistakable Astronautica visual system. |
+| 10 | Wow | 7.0 | 8.5 | 8.7 | 8.9 | **9.0** | Clicking Saturn in 3D, firing a Light Pulse with live planetary milestones, and stepping into a 1,800-star dark-sky Observatory all land on first use and hold up on the hundredth. |
+| | **Average** | **7.10** | **8.36** | **8.55** | **8.74** | **8.80** | **+0.44 in Run 2 (+1.70 total vs baseline)** |
+
+### Next Run Targets (Run 3)
+1. **Observatory Time-Travel Scrubber (LST / Date-Time Offset):** Let users scrub hours forward/backward (`-1h` / `+1h` / `Now`) in the Observatory so they can preview tonight's sky (e.g., Orion or Scorpius rising at 10 PM) instead of being locked to the current UTC minute.
+2. **Offline HTML Field Guide (`F1`) Sync:** Update `Assets/StreamingAssets/Help/index.html` to document the new 3D planet picking, `[P]` orbital time control, `[M]` mute, `[?]` shortcut modal, and Reduced Motion setting.
+3. **Interactive Solar System Scale Comparison Bar:** Add a subtle live visual distance/camera-altitude readout (`Camera range: 12.5 units` → scaled astronomical context) in the viewport HUD so zooming in and out continuously reinforces physical scale.
 
 ---
 

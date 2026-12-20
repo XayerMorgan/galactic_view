@@ -46,11 +46,15 @@ This repository currently contains a **Unity desktop app**, not the browser/WebG
 | **L** / **J** | Jump to **Sun–Earth L2 Lagrange Hub** / lock onto **James Webb Space Telescope (JWST)** |
 | **X** / **V** | Track **SpaceX Tesla Roadster ("Starman")** / **Voyager 1** in interstellar space |
 | Left or right drag in the viewport | Orbit a target; look around in the observatory |
+| Click any 3D planet / body | Directly focus Sun, Mercury–Neptune, Pluto, Ceres, or Moon in 3D |
 | Mouse wheel in the viewport | Inspect closer/farther; adjust telescope field of view |
-| Arrow keys | Orbit / look around |
+| Arrow keys | Orbit / look around (or step Prev/Next inside Gallery detail view) |
 | Target buttons in Navigation | Track any planet, belt, satellite, Lagrange telescope, or deep-space probe |
+| **P** | Cycle orbital time speed (`1x` → `5x` → `Paused`) |
+| **M** | Instant global audio mute / unmute |
+| **?** | Open / close the in-app Keyboard & Navigation Shortcuts overlay |
 | R | Reset the current sector, or restore the sky horizon overview |
-| Space | Emit / restart an illustrative light pulse |
+| Space | Emit / restart an illustrative light pulse with live cosmic milestones |
 | T | Start / stop the narrated tour |
 | S | Enter / leave the local-sky observatory |
 | G / Gallery | Open the offline **Deep Sky Gallery** & **Space Telescopes (L1/L2)** image library |

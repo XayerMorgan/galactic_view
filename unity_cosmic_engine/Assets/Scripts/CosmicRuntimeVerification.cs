@@ -464,6 +464,12 @@ namespace CosmicZoom
             MeshFilter domeMf = starDome != null ? starDome.GetComponent<MeshFilter>() : null;
             Check(domeMf != null && domeMf.sharedMesh != null && domeMf.sharedMesh.vertexCount >= 6000, "Spectral dark-sky star dome batches 1,500+ stars in a single mesh");
 
+            // Pass 6 assertions: In-app [?] Keyboard & Controls overlay opens, blocks scene input, and closes cleanly
+            hud.ToggleControlsOverlay();
+            Check(hud.IsControlsOverlayOpen && hud.BlocksSceneInput, "In-app [?] Controls overlay opens and blocks scene input");
+            yield return Capture("controls_overlay");
+            Check(hud.CloseOverlay() && !hud.IsControlsOverlayOpen, "CloseOverlay dismisses in-app [?] Controls overlay");
+
             engine.JumpToStage(1);
             hud.SelectInstrument(1);
             hud.activeUnitSystem = UnitSystem.Dual;

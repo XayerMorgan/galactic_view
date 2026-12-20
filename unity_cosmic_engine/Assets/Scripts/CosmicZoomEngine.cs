@@ -54,6 +54,8 @@ namespace CosmicZoom
         private Vector2 bodyPointerStart;
         private string hoveredBodyLabel;
         private Vector2 hoveredBodyScreenPos;
+        private struct PickableBody { public Transform tr; public string name; public float radius; public System.Action act; }
+        private PickableBody[] cachedSolarBodies;
         public bool HasHoveredSolarBody => !string.IsNullOrEmpty(hoveredBodyLabel);
         public string HoveredSolarBodyLabel => hoveredBodyLabel;
         public Vector2 HoveredSolarBodyScreenPos => hoveredBodyScreenPos;
@@ -172,6 +174,7 @@ namespace CosmicZoom
 
             if (CosmicHUD.Instance != null && CosmicHUD.Instance.BlocksSceneInput) { sunPointerDown = false; bodyPointerDown = false; hoveredBodyLabel = null; return; }
             if (Input.GetKeyDown(KeyCode.G)) { CosmicHUD.Instance?.OpenGallery(); return; }
+            if (Input.GetKeyDown(KeyCode.Question) || Input.GetKeyDown(KeyCode.Slash)) { CosmicHUD.Instance?.ToggleControlsOverlay(); return; }
             if (Input.GetKeyDown(KeyCode.M)) { audioController?.ToggleAudioMute(); }
             if (Input.GetKeyDown(KeyCode.P)) { CycleOrbitalTimeScale(); }
 
@@ -323,6 +326,28 @@ namespace CosmicZoom
 
         public void ReturnToSolarSystem() { JumpToStage(1); }
 
+        private void EnsureSolarBodyCache()
+        {
+            if (cachedSolarBodies != null && cachedSolarBodies.Length > 0 && cachedSolarBodies[0].tr != null) return;
+            if (stage1SolarSystem == null) return;
+            var exp = SolarSystemExpansion.Instance;
+            cachedSolarBodies = new PickableBody[]
+            {
+                new PickableBody { tr = FindChildRecursive(stage1SolarSystem, "Sun_Photosphere"), name = "Sun", radius = 3.6f, act = FocusOnSun },
+                new PickableBody { tr = FindChildRecursive(stage1SolarSystem, "Mercury"), name = "Mercury", radius = 0.9f, act = FocusOnMercury },
+                new PickableBody { tr = FindChildRecursive(stage1SolarSystem, "Venus"), name = "Venus", radius = 1.1f, act = FocusOnVenus },
+                new PickableBody { tr = FindChildRecursive(stage1SolarSystem, "earth"), name = "Earth & Satellites", radius = 1.4f, act = FocusOnEarthOrbit },
+                new PickableBody { tr = FindChildRecursive(stage1SolarSystem, "Mars"), name = "Mars", radius = 1.0f, act = FocusOnMars },
+                new PickableBody { tr = exp != null ? exp.Ceres : null, name = "Ceres · Asteroid Belt", radius = 0.9f, act = FocusOnAsteroidBelt },
+                new PickableBody { tr = FindChildRecursive(stage1SolarSystem, "jupiter"), name = "Jupiter", radius = 2.8f, act = FocusOnJupiter },
+                new PickableBody { tr = FindChildRecursive(stage1SolarSystem, "saturn"), name = "Saturn & Rings", radius = 2.8f, act = FocusOnSaturn },
+                new PickableBody { tr = FindChildRecursive(stage1SolarSystem, "Uranus"), name = "Uranus", radius = 2.0f, act = FocusOnUranus },
+                new PickableBody { tr = FindChildRecursive(stage1SolarSystem, "neptune"), name = "Neptune", radius = 2.0f, act = FocusOnNeptune },
+                new PickableBody { tr = FindChildRecursive(stage1SolarSystem, "Pluto"), name = "Pluto & Kuiper Belt", radius = 1.1f, act = FocusOnPluto },
+                new PickableBody { tr = exp != null ? exp.Moon : null, name = "The Moon", radius = 0.6f, act = FocusOnMoon }
+            };
+        }
+
         public bool TryPickSolarBody(Vector2 screenPoint, out string label, out System.Action focusAction, out Vector2 bodyScreenPos)
         {
             label = null;
@@ -330,31 +355,18 @@ namespace CosmicZoom
             bodyScreenPos = Vector2.zero;
             if (activeStageIndex != 1 || stage1SolarSystem == null || mainCamera == null) return false;
 
-            var exp = SolarSystemExpansion.Instance;
-            (Transform tr, string name, float worldRadius, System.Action act)[] bodies =
-            {
-                (FindChildRecursive(stage1SolarSystem, "Sun_Photosphere"), "Sun", 3.6f, FocusOnSun),
-                (FindChildRecursive(stage1SolarSystem, "Mercury"), "Mercury", 0.9f, FocusOnMercury),
-                (FindChildRecursive(stage1SolarSystem, "Venus"), "Venus", 1.1f, FocusOnVenus),
-                (FindChildRecursive(stage1SolarSystem, "earth"), "Earth & Satellites", 1.4f, FocusOnEarthOrbit),
-                (FindChildRecursive(stage1SolarSystem, "Mars"), "Mars", 1.0f, FocusOnMars),
-                (exp != null ? exp.Ceres : null, "Ceres · Asteroid Belt", 0.9f, FocusOnAsteroidBelt),
-                (FindChildRecursive(stage1SolarSystem, "jupiter"), "Jupiter", 2.8f, FocusOnJupiter),
-                (FindChildRecursive(stage1SolarSystem, "saturn"), "Saturn & Rings", 2.8f, FocusOnSaturn),
-                (FindChildRecursive(stage1SolarSystem, "Uranus"), "Uranus", 2.0f, FocusOnUranus),
-                (FindChildRecursive(stage1SolarSystem, "neptune"), "Neptune", 2.0f, FocusOnNeptune),
-                (FindChildRecursive(stage1SolarSystem, "Pluto"), "Pluto & Kuiper Belt", 1.1f, FocusOnPluto),
-                (exp != null ? exp.Moon : null, "The Moon", 0.6f, FocusOnMoon)
-            };
+            EnsureSolarBodyCache();
+            if (cachedSolarBodies == null) return false;
 
             float bestDist = float.MaxValue;
             float bestDepth = float.MaxValue;
-            foreach (var b in bodies)
+            for (int i = 0; i < cachedSolarBodies.Length; i++)
             {
+                var b = cachedSolarBodies[i];
                 if (b.tr == null || b.tr == currentTargetTransform) continue;
                 Vector3 sp = mainCamera.WorldToScreenPoint(b.tr.position);
                 if (sp.z <= 0.2f) continue;
-                Vector3 edge = mainCamera.WorldToScreenPoint(b.tr.position + mainCamera.transform.right * b.worldRadius);
+                Vector3 edge = mainCamera.WorldToScreenPoint(b.tr.position + mainCamera.transform.right * b.radius);
                 float hitRadius = Mathf.Clamp(Vector2.Distance(sp, edge), 18f, 64f);
                 float d = Vector2.Distance(screenPoint, new Vector2(sp.x, sp.y));
                 if (d <= hitRadius && (sp.z < bestDepth || (Mathf.Abs(sp.z - bestDepth) < 2f && d < bestDist)))

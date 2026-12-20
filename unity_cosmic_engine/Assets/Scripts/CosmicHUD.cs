@@ -22,7 +22,7 @@ namespace CosmicZoom
 
         private readonly CosmicConsoleDrawing art = new CosmicConsoleDrawing();
         public CosmicGallery Gallery { get; } = new CosmicGallery();
-        public bool BlocksSceneInput => Gallery.IsOpen || showSettings || showLocationPicker || showExitConfirm;
+        public bool BlocksSceneInput => Gallery.IsOpen || showSettings || showLocationPicker || showExitConfirm || showControlsOverlay;
         private int overlayEscapeFrame = -1;
         public bool HandledOverlayEscape => overlayEscapeFrame == Time.frameCount;
         private string latitudeText = "", longitudeText = "";
@@ -32,6 +32,7 @@ namespace CosmicZoom
         private bool showLocationPicker;
         private bool showSettings;
         private bool showExitConfirm;
+        private bool showControlsOverlay;
         private bool aboveHorizonOnly = true;
         private Rect header, navigation, instrument, footer, settings;
         private float width, height;
@@ -85,11 +86,14 @@ namespace CosmicZoom
         public void OpenGallery(CelestialObjectData target = null) { showSettings = showLocationPicker = showExitConfirm = false; engine?.StopTour(); Gallery.Open(target); }
         public void OpenObservatoryGallery(string mission = "All") { showSettings = showLocationPicker = showExitConfirm = false; engine?.StopTour(); Gallery.OpenObservatoryLibrary(mission); }
         public bool IsExitConfirmOpen => showExitConfirm;
-        public void OpenExitConfirm() { showSettings = showLocationPicker = false; showExitConfirm = true; }
+        public bool IsControlsOverlayOpen => showControlsOverlay;
+        public void OpenExitConfirm() { showSettings = showLocationPicker = showControlsOverlay = false; showExitConfirm = true; }
+        public void ToggleControlsOverlay() { showSettings = showLocationPicker = showExitConfirm = false; showControlsOverlay = !showControlsOverlay; }
         public Rect ActiveMissionBriefingRect { get; private set; }
         public bool CloseOverlay()
         {
             if (showExitConfirm) { showExitConfirm = false; return true; }
+            if (showControlsOverlay) { showControlsOverlay = false; return true; }
             if (Gallery.IsOpen) { Gallery.Close(); return true; }
             if (showLocationPicker) { showLocationPicker = false; return true; }
             if (!showSettings) return false;
@@ -124,7 +128,7 @@ namespace CosmicZoom
         }
         private bool OverUI(Vector2 p)
         {
-            if (Gallery.IsOpen || showExitConfirm) return true;
+            if (Gallery.IsOpen || showExitConfirm || showControlsOverlay) return true;
             if (currentHUDMode == HUDViewMode.Hidden) return new Rect(width - 216, 18, 194, 34).Contains(p);
             if (header.Contains(p) || footer.Contains(p) || (showSettings && settings.Contains(p))) return true;
             if (ActiveMissionBriefingRect.width > 0 && ActiveMissionBriefingRect.Contains(p)) return true;
@@ -173,7 +177,7 @@ namespace CosmicZoom
                 DrawWorldLabels();
                 DrawHeader();
                 // Preferences / exit confirmation sit above the console; controls underneath must not click through.
-                GUI.enabled = oldEnabled && !showSettings && !showExitConfirm;
+                GUI.enabled = oldEnabled && !showSettings && !showExitConfirm && !showControlsOverlay;
                 if (currentHUDMode == HUDViewMode.Full)
                 {
                     if (isLeftPanelCollapsed)
@@ -191,6 +195,7 @@ namespace CosmicZoom
                 DrawFooter();
                 GUI.enabled = oldEnabled;
                 if (showSettings) DrawSettings();
+                if (showControlsOverlay) DrawControlsOverlay();
                 if (showExitConfirm) DrawExitConfirm();
             }
             finally { GUI.matrix = old; GUI.enabled = oldEnabled; }
@@ -969,7 +974,8 @@ namespace CosmicZoom
                 float volume = GUI.HorizontalSlider(new Rect(x, y + 358, w, 20), audioController.musicTargetVolume, 0, 1);
                 if (!Mathf.Approximately(volume, audioController.musicTargetVolume)) audioController.SetMusicVolume(volume);
             }
-            if (art.Button(new Rect(x, y + 390, w, 32), "Help & field guide [F1]")) OpenHelp();
+            if (art.Button(new Rect(x, y + 390, (w - 8) / 2, 32), "Field guide [F1]")) OpenHelp();
+            if (art.Button(new Rect(x + (w + 8) / 2, y + 390, (w - 8) / 2, 32), "Shortcuts [?]")) { showSettings = false; showControlsOverlay = true; }
             bool startEarth = engine != null && engine.startWithEarth;
             if (art.Button(new Rect(x, y + 430, w, 32), startEarth ? "Start view: Earth orbit" : "Start view: Solar system", startEarth))
             {
@@ -980,6 +986,51 @@ namespace CosmicZoom
             {
                 engine?.SetReducedMotion(!reduced);
             }
+        }
+
+        private void DrawControlsOverlay()
+        {
+            art.Fill(new Rect(0, 0, width, height), new Color(0.005f, 0.012f, 0.018f, 0.78f));
+            float mw = Mathf.Min(760f, width - 64f);
+            float mh = Mathf.Min(476f, height - 64f);
+            Rect modal = new Rect((width - mw) * 0.5f, (height - mh) * 0.5f, mw, mh);
+            art.Panel(modal, "05", "KEYBOARD & NAVIGATION SHORTCUTS");
+            if (art.Button(new Rect(modal.xMax - 114, modal.y + 12, 98, 32), "Close [Esc]")) { showControlsOverlay = false; return; }
+            (string key, string desc)[] leftCol =
+            {
+                ("1 – 4", "Jump between Solar System, Milky Way, Local Group & Cosmic Web"),
+                ("Click planet", "Directly focus any 3D planet, Sun, Moon, Ceres or Pluto"),
+                ("E  /  I", "Earth Orbit & Satellites  /  International Space Station (ISS)"),
+                ("L  /  J", "Sun–Earth L2 Lagrange Hub  /  James Webb Space Telescope"),
+                ("X  /  V", "SpaceX Tesla Roadster (Starman)  /  Voyager 1 Interstellar"),
+                ("Drag  /  Wheel", "Orbit target or look around  /  Inspect closer or zoom FOV"),
+                ("R", "Reset current sector view or restore Observatory horizon")
+            };
+            (string key, string desc)[] rightCol =
+            {
+                ("Space", "Emit or restart Light Pulse with live cosmic milestones"),
+                ("P", "Cycle Orbital Time speed: 1x  →  5x  →  Paused"),
+                ("T", "Start or stop automated narrated Cosmic Tour"),
+                ("S", "Enter or exit local-sky Celestial Observatory"),
+                ("G  /  ← →", "Open Deep Sky & Telescope Gallery  /  Step detail photos"),
+                ("M  /  H  /  U", "Mute audio  /  Cycle HUD mode  /  Cycle km / miles / dual"),
+                ("?  /  F1  /  Esc", "This shortcut guide  /  Offline HTML guide  /  Close or Exit")
+            };
+            float colW = (mw - 68f) * 0.5f;
+            float topY = modal.y + 66f;
+            for (int i = 0; i < leftCol.Length; i++)
+            {
+                float ry = topY + i * 50f;
+                art.Round(new Rect(modal.x + 22, ry, 96, 28), new Color(0.11f, 0.17f, 0.20f, 0.96f));
+                art.Text(new Rect(modal.x + 22, ry, 96, 28), leftCol[i].key, 11, art.Amber, TextAnchor.MiddleCenter, bold: true);
+                art.Text(new Rect(modal.x + 128, ry - 2, colW - 106, 36), leftCol[i].desc, 11, art.Ink);
+
+                float rx = modal.x + 46 + colW;
+                art.Round(new Rect(rx, ry, 102, 28), new Color(0.11f, 0.17f, 0.20f, 0.96f));
+                art.Text(new Rect(rx, ry, 102, 28), rightCol[i].key, 11, art.Teal, TextAnchor.MiddleCenter, bold: true);
+                art.Text(new Rect(rx + 112, ry - 2, colW - 112, 36), rightCol[i].desc, 11, art.Ink);
+            }
+            art.Text(new Rect(modal.x + 22, modal.yMax - 36, mw - 44, 22), "Tip: Press F1 anytime to open the full illustrated offline HTML Field Guide in your browser.", 11, art.Muted);
         }
 
         private void DrawExitConfirm()
