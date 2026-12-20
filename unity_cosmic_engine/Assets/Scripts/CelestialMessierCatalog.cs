@@ -1250,9 +1250,23 @@ namespace CosmicZoom
             }
         }
 
-        public static double GetCurrentGMSTHours()
+        public double TimeOffsetHours { get; private set; }
+        public DateTime CurrentObservationUtc => DateTime.UtcNow.AddHours(TimeOffsetHours);
+
+        public void SetTimeOffsetHours(double hours)
         {
-            DateTime utc = DateTime.UtcNow;
+            if (double.IsNaN(hours) || double.IsInfinity(hours)) return;
+            TimeOffsetHours = Math.Max(-8760.0, Math.Min(8760.0, hours));
+            nextHorizonUpdate = 0f;
+        }
+
+        public void AddTimeOffsetHours(double deltaHours) => SetTimeOffsetHours(TimeOffsetHours + deltaHours);
+        public void ResetTimeOffset() => SetTimeOffsetHours(0.0);
+
+        public static double GetCurrentGMSTHours() => GetGMSTHours(DateTime.UtcNow);
+
+        public static double GetGMSTHours(DateTime utc)
+        {
             DateTime j2000 = new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc);
             double d = (utc - j2000).TotalDays;
 
@@ -1263,7 +1277,7 @@ namespace CosmicZoom
 
         public double GetLocalSiderealTimeHours()
         {
-            double gmst = GetCurrentGMSTHours();
+            double gmst = GetGMSTHours(CurrentObservationUtc);
             double lst = gmst + (currentObserver.longitude / 15.0);
             return (lst % 24.0 + 24.0) % 24.0;
         }

@@ -52,7 +52,13 @@ namespace CosmicZoom
             IsOpen = true;
             Selected = target != null && target.HasImage ? target : null;
             SelectedObservatory = null;
-            if (target != null) collection = 0;
+            if (target != null)
+            {
+                collection = 0;
+                Search = "";
+                aboveOnly = false;
+                filtered.Clear();
+            }
             scroll = detailScroll = Vector2.zero;
         }
 
@@ -251,7 +257,7 @@ namespace CosmicZoom
             }
             if (art.Button(new Rect(x + w - 174, y + 25, 174, 36), "Above horizon now", aboveOnly)) { aboveOnly = !aboveOnly; scroll = Vector2.zero; }
             int count = Filter(catalog);
-            art.Text(new Rect(x, y + 74, w, 22), $"{count} {(count == 1 ? "object" : "objects")}  /  {catalog.currentObserver.locationName}  /  UTC {DateTime.UtcNow:yyyy-MM-dd HH:mm}", 12, art.Teal);
+            art.Text(new Rect(x, y + 74, w, 22), $"{count} {(count == 1 ? "object" : "objects")}  /  {catalog.currentObserver.locationName}  /  UTC {catalog.CurrentObservationUtc:yyyy-MM-dd HH:mm}", 12, art.Teal);
             Rect viewport = new Rect(x, y + 108, w, bounds.height - 214);
             int columns = Mathf.Clamp(Mathf.FloorToInt(w / 240), 3, 6);
             float cardWidth = (w - 22 - (columns - 1) * 16) / columns;
@@ -433,7 +439,7 @@ namespace CosmicZoom
             Rect info = new Rect(rx, frame.y + 197, sidebarWidth, frame.height - 197);
             detailScroll = GUI.BeginScrollView(info, detailScroll, new Rect(0, 0, sidebarWidth - 20, 666), false, false);
             float w = sidebarWidth - 24;
-            art.Text(new Rect(0, 0, w, 50), catalog.currentObserver.locationName + $"\nUTC {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss}", 12, art.Muted);
+            art.Text(new Rect(0, 0, w, 50), catalog.currentObserver.locationName + $"\nUTC {catalog.CurrentObservationUtc:yyyy-MM-dd HH:mm:ss}", 12, art.Muted);
             art.Text(new Rect(0, 60, w, 60), "Altitude: 0° at the horizon, 90° overhead. Azimuth: 0° north, 90° east, 180° south, 270° west.", 12, art.Ink);
             art.Text(new Rect(0, 135, w, 62), obj.ClassLabel + " / " + obj.constellation + "\n" + obj.GetFormattedCoordinates(), 12, art.Teal);
             art.Text(new Rect(0, 205, w, 75), obj.description, 12, art.Muted);

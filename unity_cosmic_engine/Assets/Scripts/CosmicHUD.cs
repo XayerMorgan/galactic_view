@@ -435,7 +435,7 @@ namespace CosmicZoom
             if (messierCatalog != null)
                 foreach (var obj in messierCatalog.Catalog)
                     if (!aboveHorizonOnly || messierCatalog.CalculateAltAz(obj.raHours, obj.decDegrees).isAboveHorizon) count++;
-            return 387 + count * 58 + (showLocationPicker ? 412 : 0);
+            return 425 + count * 58 + (showLocationPicker ? 412 : 0);
         }
 
         private void DrawObservatory(float w)
@@ -444,14 +444,22 @@ namespace CosmicZoom
             var loc = messierCatalog.currentObserver;
             art.Text(new Rect(0, 0, w, 16), "OBSERVER / LOCAL SKY", 10, art.Muted);
             art.Text(new Rect(0, 23, w, 40), loc.locationName, 16, art.Amber);
-            art.Text(new Rect(0, 60, w, 19), $"UTC {DateTime.UtcNow:yyyy-MM-dd HH:mm}", 11, art.Muted);
-            if (art.Button(new Rect(0, 86, w, 30), showLocationPicker ? "Close locations" : "Change observer location", showLocationPicker))
+            double offsetH = messierCatalog.TimeOffsetHours;
+            string offsetTag = Math.Abs(offsetH) < 0.01 ? "LIVE" : (offsetH > 0 ? $"+{offsetH:0.#}h" : $"{offsetH:0.#}h");
+            art.Text(new Rect(0, 60, w, 19), $"UTC {messierCatalog.CurrentObservationUtc:yyyy-MM-dd HH:mm}  ·  {offsetTag}", 11, Math.Abs(offsetH) < 0.01 ? art.Muted : art.Teal);
+            float tbw = (w - 16) / 5f;
+            if (art.Button(new Rect(0, 82, tbw, 26), "-6h")) messierCatalog.AddTimeOffsetHours(-6);
+            if (art.Button(new Rect(tbw + 4, 82, tbw, 26), "-1h")) messierCatalog.AddTimeOffsetHours(-1);
+            if (art.Button(new Rect((tbw + 4) * 2, 82, tbw, 26), "Now", Math.Abs(offsetH) < 0.01)) messierCatalog.ResetTimeOffset();
+            if (art.Button(new Rect((tbw + 4) * 3, 82, tbw, 26), "+1h")) messierCatalog.AddTimeOffsetHours(1);
+            if (art.Button(new Rect((tbw + 4) * 4, 82, tbw, 26), "+6h")) messierCatalog.AddTimeOffsetHours(6);
+            if (art.Button(new Rect(0, 114, w, 30), showLocationPicker ? "Close locations" : "Change observer location", showLocationPicker))
             {
                 showLocationPicker = !showLocationPicker;
                 latitudeText = loc.latitude.ToString("0.0000", CultureInfo.InvariantCulture);
                 longitudeText = loc.longitude.ToString("0.0000", CultureInfo.InvariantCulture);
             }
-            float y = 128;
+            float y = 156;
             if (showLocationPicker)
             {
                 for (int i = 0; i < CelestialMessierCatalog.BuiltinLocations.Length; i++)

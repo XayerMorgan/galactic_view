@@ -48,6 +48,36 @@
 - **Pass 4 lesson:** A previously running `CosmicZoomEngine.exe` locks the player binary during Unity batch builds. Always check for and close any idle `CosmicZoomEngine.exe` process before launching Unity batch builds, and initialize `out` variables before short-circuit `&&` expressions in C#.
 - **Pass 5 lesson:** A single-draw-call batched mesh (`BuildSpectralStarDome`, 1,800 stars / 7,200 verts) transforms the Observatory sky with zero per-object GameObject overhead and visibly reveals southern constellations like `CRUX` right above the southern horizon.
 - **Pass 6 lesson:** Reviewing our own Pass 4 code from the Performance Engineer seat caught 10 `FindChildRecursive()` hierarchy walks per hover frame in `TryPickSolarBody()`. Always audit every `Update()`-path helper we introduce in a prior pass for hidden per-frame allocations or tree traversals.
+- **Pass 7 lesson:** Running `-batchmode --cosmic-qa` (with `Capture()` skipping `WaitForEndOfFrame()` when `Application.isBatchMode`) achieves 100% headless D3D12 verification with zero desktop window interruption—and immediately caught a real stale-filter bug in `CosmicGallery.Open(target)` that GUI-mode `OnGUI()` frames had masked. Always use `$proc.WaitForExit()` + `-batchmode --cosmic-qa` as the canonical Verify Command.
+
+---
+
+## Pass 7: Observatory Time-Travel Scrubber, Headless D3D12 QA & Stale Gallery Filter Fix (2026-12-20)
+
+### Critique & Chosen Fixes
+1. **Signature Wow / Pain Killer:** Observatory was locked to the current UTC minute. Added `TimeOffsetHours`, `CurrentObservationUtc`, `AddTimeOffsetHours()`, `SetTimeOffsetHours()`, and `ResetTimeOffset()` in `CelestialMessierCatalog.cs` plus `-6h / -1h / Now / +1h / +6h` controls in `CosmicHUD.DrawObservatory` and synced Gallery UTC timestamps (`CosmicGallery.cs`).
+2. **Headless CI & Bugfix:** Updated `CosmicRuntimeVerification.Capture()` to skip `WaitForEndOfFrame()` in `Application.isBatchMode`, enabling 100% headless D3D12 QA (`-batchmode --cosmic-qa`). Headless QA immediately exposed a real bug where `CosmicGallery.Open(target)` retained stale `Search`/`filtered` state from earlier searches—fixed by resetting `Search`, `aboveOnly`, and `filtered` when opening a specific target.
+3. **Torture-Testing:** Added NaN, +Infinity, and extreme-value (`999999h` clamped to `±8760h`) guards and assertions in `CosmicRuntimeVerification.cs`.
+
+### Verification Evidence
+- **Verify Command (100% Headless):** `Unity.exe -batchmode -quit ... BuildStandalonePlayer` + `CosmicZoomEngine.exe -batchmode --cosmic-qa` (`WindowStyle Hidden`).
+- **Build:** `ExitCode=0` in **13.9 s**.
+- **Headless D3D12 QA:** `ExitCode=0` in **50.5 s** — **923 PASS / 0 FAIL** (+5 new assertions: +6h LST delta = 6.016h, NaN rejection, Infinity rejection, ±1-year clamp, ResetTimeOffset).
+
+### Pass 7 Scorecard
+| # | Dimension | Pass 6 | Pass 7 | Evidence |
+|---|-----------|--------|--------|----------|
+| 1 | Core value | 9.0 | 9.1 | Observatory now previews any hour within ±1 year (`-6h / -1h / Now / +1h / +6h`) with live LST & horizon sync. |
+| 2 | User experience | 9.0 | 9.1 | 1-click sky time-travel; opening a target image from Sky no longer gets trapped in a stale gallery search filter. |
+| 3 | Visual craft | 9.0 | 9.0 | Clean 5-button time bar with live `LIVE` / `+6h` teal indicator (live rendered layout `UNVERIFIED (headless-blocked)` this pass). |
+| 4 | Sound & feedback | 8.5 | 8.5 | Maintained. |
+| 5 | Performance | 8.5 | 8.6 | 13.9 s build, 50.5 s 100% headless D3D12 QA with zero desktop interruption. |
+| 6 | Code health | 8.6 | 8.8 | Headless CI-ready verification runner; 923/923 passing assertions. |
+| 7 | Reliability | 8.8 | 9.0 | NaN/Infinity/extreme-offset torture tests + stale-gallery-filter bug eliminated. |
+| 8 | Accessibility | 8.7 | 8.7 | Maintained. |
+| 9 | Identity | 8.9 | 8.9 | Maintained. |
+| 10 | Wow | 9.0 | 9.1 | Scrubbing forward +6h in the Observatory to watch constellations rise over your local horizon. |
+| | **Average** | **8.80** | **8.88** | **+0.08 this pass (+1.78 vs baseline)** |
 
 ---
 

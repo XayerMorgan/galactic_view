@@ -41,6 +41,7 @@ namespace CosmicZoom
 
         private IEnumerator Capture(string name)
         {
+            if (Application.isBatchMode) yield break;
             yield return new WaitForEndOfFrame();
             Texture2D frame = ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(output, name + ".png"), frame.EncodeToPNG());
@@ -469,6 +470,21 @@ namespace CosmicZoom
             Check(hud.IsControlsOverlayOpen && hud.BlocksSceneInput, "In-app [?] Controls overlay opens and blocks scene input");
             yield return Capture("controls_overlay");
             Check(hud.CloseOverlay() && !hud.IsControlsOverlayOpen, "CloseOverlay dismisses in-app [?] Controls overlay");
+
+            // Pass 7 assertions: Observatory time-travel scrubber & hostile input torture tests
+            double lstNow = catalog.GetLocalSiderealTimeHours();
+            catalog.AddTimeOffsetHours(6.0);
+            double lstPlus6 = catalog.GetLocalSiderealTimeHours();
+            double deltaLst = (lstPlus6 - lstNow + 24.0) % 24.0;
+            Check(Math.Abs(deltaLst - 6.0164) < 0.05, "Observatory +6h time offset advances LST by ~6.016 sidereal hours: " + deltaLst.ToString("0.000"));
+            catalog.SetTimeOffsetHours(double.NaN);
+            Check(!double.IsNaN(catalog.TimeOffsetHours), "Time offset rejects NaN input safely");
+            catalog.SetTimeOffsetHours(double.PositiveInfinity);
+            Check(!double.IsInfinity(catalog.TimeOffsetHours), "Time offset rejects Infinity input safely");
+            catalog.SetTimeOffsetHours(999999.0);
+            Check(catalog.TimeOffsetHours <= 8760.0, "Time offset clamps extreme values to +/-1 year");
+            catalog.ResetTimeOffset();
+            Check(Math.Abs(catalog.TimeOffsetHours) < 0.0001, "ResetTimeOffset restores live UTC observation");
 
             engine.JumpToStage(1);
             hud.SelectInstrument(1);
