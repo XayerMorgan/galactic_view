@@ -706,6 +706,34 @@ namespace CosmicZoom
                 art.Text(new Rect(p.x + 17, p.y + 10, 150, 19), $"Alt {horizontal.altitudeDeg:+0.0;-0.0}°  Az {horizontal.azimuthDeg:000}°", 10, art.Muted);
                 if (!showSettings && GUI.Button(labelBounds, GUIContent.none, GUIStyle.none)) messierCatalog.LockTelescopeOnTarget(obj);
             }
+            if (messierCatalog.showConstellationLines && messierCatalog.Constellations != null)
+            {
+                foreach (var c in messierCatalog.Constellations)
+                {
+                    if (c.starCoordsRaDec == null || c.starCoordsRaDec.Length == 0) continue;
+                    Vector3 centroid = Vector3.zero;
+                    int visibleCount = 0;
+                    foreach (var star in c.starCoordsRaDec)
+                    {
+                        if (messierCatalog.showLocalHorizonPlane && !messierCatalog.CalculateAltAz(star.x, star.y).isAboveHorizon) continue;
+                        centroid += messierCatalog.RaDecToSpherePoint(star.x, star.y, messierCatalog.celestialSphereRadius * 0.99f);
+                        visibleCount++;
+                    }
+                    if (visibleCount == 0) continue;
+                    Vector3 worldPos = messierCatalog.vault3DRoot != null
+                        ? messierCatalog.vault3DRoot.transform.TransformPoint(centroid / visibleCount)
+                        : centroid / visibleCount;
+                    Vector3 scr = Camera.main.WorldToScreenPoint(worldPos);
+                    Vector2 cp = new Vector2(scr.x, Screen.height - scr.y) / InterfaceScale;
+                    Rect cr = new Rect(cp.x - 56, cp.y - 10, 112, 20);
+                    if (scr.z <= 0 || cr.xMin < 26 || cr.xMax > width - 26 || cr.yMin < 220 || cr.yMax > footer.y - 95 || OverUI(cp)) continue;
+                    bool overlaps = false;
+                    foreach (Rect used in skyLabelBounds) if (used.Overlaps(cr)) { overlaps = true; break; }
+                    if (overlaps) continue;
+                    skyLabelBounds.Add(cr);
+                    art.Text(cr, c.name.ToUpperInvariant(), 10, new Color(0.45f, 0.78f, 0.86f, 0.82f), TextAnchor.MiddleCenter, bold: true);
+                }
+            }
         }
 
         private bool GalaxyLabel(Transform target, out Vector2 point, out Rect label)

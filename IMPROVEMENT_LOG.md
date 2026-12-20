@@ -46,6 +46,36 @@
 - **Pass 2 lesson:** Visually inspecting `jupiter_detail.png` caught a subtle string-matching bug (`"Jupiter & Galilean Moons"` falsely triggering `IsViewingEarthSystem` via `.Contains("Moon")`). Always audit string-based UI state selectors against *every* target name and inspect every planet close-up screenshot.
 - **Pass 3 lesson:** Combining `--cosmic-qa` with `--capture-showcase` in a single post-build verification run keeps both regression evidence and public README visuals permanently synchronized. Next run should add an automated check that no Navigation button is falsely active across all 12 planets and 8 missions.
 - **Pass 4 lesson:** A previously running `CosmicZoomEngine.exe` locks the player binary during Unity batch builds. Always check for and close any idle `CosmicZoomEngine.exe` process before launching Unity batch builds, and initialize `out` variables before short-circuit `&&` expressions in C#.
+- **Pass 5 lesson:** A single-draw-call batched mesh (`BuildSpectralStarDome`, 1,800 stars / 7,200 verts) transforms the Observatory sky with zero per-object GameObject overhead and visibly reveals southern constellations like `CRUX` right above the southern horizon.
+
+---
+
+## Pass 5: Observatory Dark-Sky Spectral Star Dome & Southern Constellations (2026-12-20)
+
+### Critique & Chosen Fixes
+1. **Biggest Visual Pain:** `observatory_horizon.png` showed an almost empty black sky with only 10 reference stars and 7 northern-biased constellations while opening facing South (`180°`). Added `BuildSpectralStarDome()` in `CelestialMessierCatalog.cs` — a single-draw-call 1,800-star sky dome with authentic Harvard spectral colors (O/B blue-white, A white, F/G pale gold, K/M amber-orange), apparent magnitude sizing, and a tilted Milky Way galactic-plane star band.
+2. **Constellations & Orientation:** Added 4 iconic southern/equatorial constellations (**Scorpius**, **Sagittarius (Teapot)**, **Crux (Southern Cross)**, and **Lyra**) bringing the vault from 7 to **11 constellations**, scaled Major Reference Stars from `48f` to `84f`, and added clean collision-aware uppercase constellation name labels (`CRUX`, `ORION`, `SCORPIUS`, etc.) in `CosmicHUD.DrawWorldLabels()`.
+3. **Reliability:** Added QA assertions verifying `>= 11` constellations and `>= 6000` vertices in the single-mesh `Spectral_Star_Dome`.
+
+### Verification Evidence
+- **Build:** `Unity 6000.6.0f1` batch build `ExitCode=0` in **14.1 s**.
+- **Automated QA (`--cosmic-qa`):** **916 PASS / 0 FAIL** in **51.6 s** (+2 new assertions).
+- **Visual proof:** Before/after comparison of `observatory_horizon.png` and `observatory.png` shows a rich, sparkling multi-color dark-sky starfield above the layered horizon with `CRUX` cleanly labeled above `SOUTH / 180°`.
+
+### Pass 5 Scorecard
+| # | Dimension | Pass 4 | Pass 5 | Evidence |
+|---|-----------|--------|--------|----------|
+| 1 | Core value | 8.7 | 8.9 | Local-sky Observatory now displays 1,800 spectral stars + 11 constellations (northern & southern skies). |
+| 2 | User experience | 8.7 | 8.8 | Collision-free constellation labels make orientation in Observatory immediate. |
+| 3 | Visual craft | 8.5 | 8.9 | Night-and-day transformation of `observatory_horizon.png` from blank void to authentic dark-sky dome. |
+| 4 | Sound & feedback | 8.5 | 8.5 | Maintained live briefing progress bar + `M` mute. |
+| 5 | Performance | 8.0 | 8.1 | 1,800 stars rendered in 1 single static mesh / 1 draw call; 14.1 s build. |
+| 6 | Code health | 8.3 | 8.4 | 916/916 QA assertions passing. |
+| 7 | Reliability | 8.7 | 8.7 | Zero regressions across all 916 runtime checks. |
+| 8 | Accessibility | 8.4 | 8.5 | Constellation labels respect `skyLabelBounds` collision checks and `showConstellationLines` toggle. |
+| 9 | Identity | 8.5 | 8.7 | Observatory now visually matches the high bar of the 3D Solar System. |
+| 10 | Wow | 8.7 | 8.9 | Stepping into `[S]` Observatory reveals a genuine dark-sky southern horizon with `CRUX` rising. |
+| | **Average** | **8.55** | **8.74** | **+0.19 this pass (+1.64 vs baseline)** |
 
 ---
 

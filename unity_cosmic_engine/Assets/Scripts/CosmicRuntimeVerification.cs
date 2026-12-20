@@ -458,6 +458,12 @@ namespace CosmicZoom
             Check(allExclusive, "None of the 8 non-Earth planets falsely activate Earth Orbit or Lagrange highlights");
             Check(audio.NarrationProgress >= 0f && audio.NarrationProgress <= 1f, "Audio narration progress stays within [0, 1]");
 
+            // Pass 5 assertions: Spectral dark-sky star dome & 11-constellation Observatory vault
+            Check(catalog.Constellations.Count >= 11, "Observatory vault includes 11+ constellations including southern anchors: " + catalog.Constellations.Count);
+            Transform starDome = catalog.vault3DRoot != null ? catalog.vault3DRoot.transform.Find("Spectral_Star_Dome") : null;
+            MeshFilter domeMf = starDome != null ? starDome.GetComponent<MeshFilter>() : null;
+            Check(domeMf != null && domeMf.sharedMesh != null && domeMf.sharedMesh.vertexCount >= 6000, "Spectral dark-sky star dome batches 1,500+ stars in a single mesh");
+
             engine.JumpToStage(1);
             hud.SelectInstrument(1);
             hud.activeUnitSystem = UnitSystem.Dual;

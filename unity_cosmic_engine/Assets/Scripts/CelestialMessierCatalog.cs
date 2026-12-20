@@ -308,6 +308,9 @@ namespace CosmicZoom
             vault3DRoot.transform.localPosition = Vector3.zero;
             vault3DRoot.transform.localRotation = Quaternion.identity;
 
+            // 0. Build Batched Spectral Dark-Sky Star Dome (1,800 stars, 1 draw call)
+            BuildSpectralStarDome(vault3DRoot.transform);
+
             // 1. Build Constellation Lines
             GameObject constellationsObj = new GameObject("Constellations");
             constellationsObj.transform.SetParent(vault3DRoot.transform);
@@ -337,10 +340,10 @@ namespace CosmicZoom
                     lr.useWorldSpace = false;
                     lr.positionCount = 2;
                     lr.SetPositions(new Vector3[] { pA, pB });
-                    lr.startWidth = 4.0f;
-                    lr.endWidth = 4.0f;
-                    lr.startColor = new Color(0.22f, 0.74f, 0.97f, 0.65f);
-                    lr.endColor = new Color(0.22f, 0.74f, 0.97f, 0.65f);
+                    lr.startWidth = 4.5f;
+                    lr.endWidth = 4.5f;
+                    lr.startColor = new Color(0.32f, 0.78f, 0.92f, 0.52f);
+                    lr.endColor = new Color(0.32f, 0.78f, 0.92f, 0.52f);
                     lr.sharedMaterial = lineMat;
                 }
             }
@@ -355,7 +358,7 @@ namespace CosmicZoom
                 if (obj.objectType != CelestialObjectType.MajorStar) continue;
 
                 Vector3 pos = RaDecToSpherePoint(obj.raHours, obj.decDegrees, celestialSphereRadius * 0.985f);
-                GameObject starQuad = CreateBillboardQuad($"{obj.id}_{obj.commonName}", pos, 48f, obj.markerColor, starMat);
+                GameObject starQuad = CreateBillboardQuad($"{obj.id}_{obj.commonName}", pos, 84f, obj.markerColor, starMat);
                 starQuad.transform.SetParent(starsObj.transform);
             }
 
@@ -438,6 +441,94 @@ namespace CosmicZoom
             quad.transform.Rotate(0, 180f, 0);
 
             return quad;
+        }
+
+        private void BuildSpectralStarDome(Transform parent)
+        {
+            const int starCount = 1800;
+            GameObject domeObj = new GameObject("Spectral_Star_Dome");
+            domeObj.transform.SetParent(parent, false);
+            MeshFilter mf = domeObj.AddComponent<MeshFilter>();
+            MeshRenderer mr = domeObj.AddComponent<MeshRenderer>();
+
+            var rng = new System.Random(19690720);
+            Vector3[] verts = new Vector3[starCount * 4];
+            Vector2[] uvs = new Vector2[starCount * 4];
+            Color[] colors = new Color[starCount * 4];
+            int[] tris = new int[starCount * 6];
+
+            Color[] spectralPalette =
+            {
+                new Color(0.68f, 0.82f, 1.00f, 1f), // O/B blue-white
+                new Color(0.92f, 0.96f, 1.00f, 1f), // A crisp white
+                new Color(1.00f, 0.96f, 0.86f, 1f), // F/G pale gold
+                new Color(1.00f, 0.84f, 0.64f, 1f), // K warm gold
+                new Color(1.00f, 0.72f, 0.52f, 1f)  // M amber-orange
+            };
+
+            // Tilt of the Milky Way galactic plane in equatorial coordinates (~62.9°).
+            Quaternion galacticTilt = Quaternion.Euler(62.9f, 282.8f, 0f);
+            float radius = celestialSphereRadius * 0.992f;
+
+            for (int i = 0; i < starCount; i++)
+            {
+                bool inGalacticBand = i < 650;
+                Vector3 dir;
+                if (inGalacticBand)
+                {
+                    float lon = (float)(rng.NextDouble() * Math.PI * 2.0);
+                    float lat = (float)((rng.NextDouble() + rng.NextDouble() - 1.0) * 0.24);
+                    dir = galacticTilt * new Vector3(Mathf.Cos(lat) * Mathf.Cos(lon), Mathf.Sin(lat), Mathf.Cos(lat) * Mathf.Sin(lon));
+                }
+                else
+                {
+                    float u = (float)(rng.NextDouble() * 2.0 - 1.0);
+                    float theta = (float)(rng.NextDouble() * Math.PI * 2.0);
+                    float s = Mathf.Sqrt(Mathf.Max(0f, 1f - u * u));
+                    dir = new Vector3(s * Mathf.Cos(theta), u, s * Mathf.Sin(theta));
+                }
+                dir.Normalize();
+
+                Vector3 center = dir * radius;
+                Vector3 upRef = Mathf.Abs(dir.y) > 0.95f ? Vector3.right : Vector3.up;
+                Vector3 right = Vector3.Cross(upRef, dir).normalized;
+                Vector3 up = Vector3.Cross(dir, right).normalized;
+
+                double magRoll = rng.NextDouble();
+                float halfSize = magRoll > 0.94 ? Mathf.Lerp(26f, 44f, (float)rng.NextDouble())
+                    : magRoll > 0.72 ? Mathf.Lerp(16f, 25f, (float)rng.NextDouble())
+                    : Mathf.Lerp(9f, 16f, (float)rng.NextDouble());
+
+                Color c = spectralPalette[rng.Next(spectralPalette.Length)];
+                float brightness = magRoll > 0.94 ? 0.98f : magRoll > 0.72 ? 0.80f : (inGalacticBand ? 0.52f : 0.60f);
+                c.a = brightness;
+
+                int v = i * 4;
+                verts[v + 0] = center - right * halfSize - up * halfSize;
+                verts[v + 1] = center + right * halfSize - up * halfSize;
+                verts[v + 2] = center + right * halfSize + up * halfSize;
+                verts[v + 3] = center - right * halfSize + up * halfSize;
+
+                uvs[v + 0] = new Vector2(0f, 0f);
+                uvs[v + 1] = new Vector2(1f, 0f);
+                uvs[v + 2] = new Vector2(1f, 1f);
+                uvs[v + 3] = new Vector2(0f, 1f);
+
+                colors[v + 0] = colors[v + 1] = colors[v + 2] = colors[v + 3] = c;
+
+                int t = i * 6;
+                tris[t + 0] = v + 0; tris[t + 1] = v + 2; tris[t + 2] = v + 1;
+                tris[t + 3] = v + 0; tris[t + 4] = v + 3; tris[t + 5] = v + 2;
+            }
+
+            Mesh mesh = new Mesh { name = "Spectral_Star_Dome_Mesh" };
+            mesh.vertices = verts;
+            mesh.uv = uvs;
+            mesh.colors = colors;
+            mesh.triangles = tris;
+            mesh.RecalculateBounds();
+            mf.sharedMesh = mesh;
+            mr.sharedMaterial = starMat;
         }
 
         private Texture2D MakeStarTexture(int size)
@@ -840,6 +931,76 @@ namespace CosmicZoom
                     1, 4,
                     4, 5
                 }
+            });
+
+            // 8. Scorpius (The Scorpion — Southern Horizon anchor)
+            constellations.Add(new ConstellationOutline
+            {
+                name = "Scorpius",
+                latinName = "Scorpius (The Scorpion)",
+                abbreviation = "Sco",
+                starCoordsRaDec = new Vector2[]
+                {
+                    new Vector2(16.01f, -19.81f), // 0: Acrab
+                    new Vector2(16.00f, -22.62f), // 1: Dschubba
+                    new Vector2(16.49f, -26.43f), // 2: Antares
+                    new Vector2(16.84f, -34.29f), // 3: Larawag
+                    new Vector2(17.20f, -43.24f), // 4: Eta Sco
+                    new Vector2(17.62f, -42.99f), // 5: Sargas
+                    new Vector2(17.56f, -37.10f)  // 6: Shaula (Stinger)
+                },
+                lineConnections = new int[] { 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6 }
+            });
+
+            // 9. Sagittarius (The Teapot — Galactic Center direction)
+            constellations.Add(new ConstellationOutline
+            {
+                name = "Sagittarius",
+                latinName = "Sagittarius (The Archer / Teapot)",
+                abbreviation = "Sgr",
+                starCoordsRaDec = new Vector2[]
+                {
+                    new Vector2(18.09f, -30.42f), // 0: Alnasl (Spout)
+                    new Vector2(18.35f, -29.83f), // 1: Kaus Media
+                    new Vector2(18.40f, -34.38f), // 2: Kaus Australis
+                    new Vector2(18.47f, -25.42f), // 3: Kaus Borealis (Lid)
+                    new Vector2(18.92f, -26.30f), // 4: Nunki (Handle top)
+                    new Vector2(19.04f, -29.88f)  // 5: Ascella (Handle bottom)
+                },
+                lineConnections = new int[] { 0, 1, 0, 2, 1, 2, 1, 3, 3, 4, 4, 5, 5, 2, 1, 5 }
+            });
+
+            // 10. Crux (The Southern Cross)
+            constellations.Add(new ConstellationOutline
+            {
+                name = "Crux",
+                latinName = "Crux (The Southern Cross)",
+                abbreviation = "Cru",
+                starCoordsRaDec = new Vector2[]
+                {
+                    new Vector2(12.44f, -63.10f), // 0: Acrux
+                    new Vector2(12.52f, -57.11f), // 1: Gacrux
+                    new Vector2(12.80f, -59.69f), // 2: Mimosa
+                    new Vector2(12.25f, -58.75f)  // 3: Imai
+                },
+                lineConnections = new int[] { 0, 1, 2, 3 }
+            });
+
+            // 11. Lyra (The Harp — Vega)
+            constellations.Add(new ConstellationOutline
+            {
+                name = "Lyra",
+                latinName = "Lyra (The Harp)",
+                abbreviation = "Lyr",
+                starCoordsRaDec = new Vector2[]
+                {
+                    new Vector2(18.62f, 38.78f), // 0: Vega
+                    new Vector2(18.75f, 37.60f), // 1: Zeta Lyr
+                    new Vector2(18.83f, 33.36f), // 2: Sheliak
+                    new Vector2(18.98f, 32.69f), // 3: Sulafat
+                    new Vector2(18.91f, 36.90f)  // 4: Delta Lyr
+                },
+                lineConnections = new int[] { 0, 1, 1, 2, 2, 3, 3, 4, 4, 1 }
             });
         }
 
