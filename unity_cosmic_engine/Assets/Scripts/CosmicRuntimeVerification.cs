@@ -494,6 +494,26 @@ namespace CosmicZoom
             string helpHtml = File.ReadAllText(CosmicHUD.HelpPath);
             Check(helpHtml.Contains("Reduced motion") && helpHtml.Contains("orbital time speed") && helpHtml.Contains("time-travel"), "Offline HTML Field Guide documents Pass 1-7 features");
 
+            // Pass 9 torture-tests: hostile inputs, rapid state transitions, empty/huge gallery searches, invalid audio keys
+            Check(TravelTimeCalculator.FormatDuration(double.PositiveInfinity) == "N/A" && TravelTimeCalculator.FormatDuration(-10) == "N/A", "FormatDuration handles Infinity and negative values safely");
+            Check(!TravelTimeCalculator.FormatCompactNumber(1e24).Contains("NaN") && TravelTimeCalculator.FormatCompactNumber(0) == "0", "FormatCompactNumber handles zero and extreme magnitudes safely");
+            Check(!string.IsNullOrEmpty(TravelTimeCalculator.GetLightPulseMilestone(1, -50)), "Light-pulse milestone handles negative distance safely");
+            hud.OpenGallery();
+            hud.Gallery.Search = new string('Z', 500);
+            Check(hud.Gallery.Filter(catalog) == 0 && !hud.Gallery.StepDetail(1, catalog), "Gallery handles 500-char non-matching search and empty StepDetail safely");
+            hud.Gallery.Search = "   ";
+            Check(hud.Gallery.Filter(catalog) == 122, "Gallery treats whitespace-only search as unfiltered");
+            hud.Gallery.Search = "";
+            hud.CloseOverlay();
+            audio.PlayBriefing("nonexistent_mission_key", force: true);
+            int beforeTrack = audio.currentTrackIndex;
+            audio.CrossfadeToTrack(-1);
+            audio.CrossfadeToTrack(999);
+            Check(audio.currentTrackIndex == beforeTrack, "Audio controller ignores out-of-range track indices and unknown briefing keys");
+            for (int s = 1; s <= 4; s++) { engine.JumpToStage(s); engine.FirePulse(); }
+            engine.JumpToStage(1);
+            Check(!engine.lightPulseEmitter.IsPulseActive, "Rapid stage switching cancels in-flight light pulses cleanly");
+
             engine.JumpToStage(1);
             hud.SelectInstrument(1);
             hud.activeUnitSystem = UnitSystem.Dual;

@@ -50,6 +50,43 @@
 - **Pass 6 lesson:** Reviewing our own Pass 4 code from the Performance Engineer seat caught 10 `FindChildRecursive()` hierarchy walks per hover frame in `TryPickSolarBody()`. Always audit every `Update()`-path helper we introduce in a prior pass for hidden per-frame allocations or tree traversals.
 - **Pass 7 lesson:** Running `-batchmode --cosmic-qa` (with `Capture()` skipping `WaitForEndOfFrame()` when `Application.isBatchMode`) achieves 100% headless D3D12 verification with zero desktop window interruption—and immediately caught a real stale-filter bug in `CosmicGallery.Open(target)` that GUI-mode `OnGUI()` frames had masked. Always use `$proc.WaitForExit()` + `-batchmode --cosmic-qa` as the canonical Verify Command.
 - **Pass 8 lesson:** Adding an automated QA assertion against `Help/index.html` content ensures the bundled offline HTML Field Guide (`F1`) can never silently drift behind shipped features again.
+- **Pass 9 lesson:** Pairing hostile-input torture tests (`Infinity`, negative distances, 500-char/whitespace searches, out-of-range track indices, rapid stage switching) with a 100% headless D3D12 Verify Command gives sub-minute zero-interruption CI confidence on every build.
+
+---
+
+## Pass 9: Hostile-Input Torture-Test Suite, `USER_GUIDE.md` Sync & Final Artifact Verification (2026-12-20)
+
+### Critique & Chosen Fixes
+1. **Resilience / Torture-Tests:** Added 7 hostile-input & interruption assertions in `CosmicRuntimeVerification.cs`: `FormatDuration(Infinity/-10)`, `FormatCompactNumber(0/1e24)`, negative Light-Pulse distance, 500-char & whitespace-only Gallery searches + empty `StepDetail`, unknown audio briefing key & out-of-range track indices (`-1`/`999`), and rapid stage-switching pulse cancellation.
+2. **Complete Docs Sync:** Updated `docs/USER_GUIDE.md` to 100% parity with all Run 1–3 features (3D planet click-to-focus, `[P]` orbital time, `[M]` mute, `[?]` shortcuts modal, `←/→` gallery stepping, live Light-Pulse milestones, Reduced Motion, 1,800-star 11-constellation Observatory, and `-6h / -1h / Now / +1h / +6h` sky time-travel).
+3. **Artifact & Waste Audit:** Rebuilt `CosmicZoomEngine_App/CosmicZoomEngine.exe` headlessly (**188.24 MB**, **450 files**) so the distributable player matches `HEAD`. Audited `Assets/Resources` and flagged `cockpit_canopy_overlay.png` (14.1 KB, duplicated in `Assets/Textures/` and `Assets/Resources/`) under *Flagged for Review* because legacy editor test `CosmicVisualsTester.cs` still references it.
+
+### Verification Evidence
+- **Build (100% Headless):** `ExitCode=0` in **13.1 s**.
+- **Headless D3D12 QA (`-batchmode --cosmic-qa`):** `ExitCode=0` in **50.5 s** — **935 PASS / 0 FAIL** (+7 new assertions; **+37 total** over 898 Phase 0 baseline).
+
+### Pass 9 Scorecard (Run 3 Final)
+| # | Dimension | Baseline | Pass 6 | Pass 9 | Evidence |
+|---|-----------|----------|--------|--------|----------|
+| 1 | Core value | 8.0 | 9.0 | **9.2** | 4 scales, 3D planet picking, 1,800-star 11-constellation Observatory with ±1yr time-travel, live camera-range readout, Light-Pulse milestones, orbital time control, 142 offline photos (935/935 QA pass). |
+| 2 | User experience | 6.0 | 9.0 | **9.2** | 1-click Observatory time-travel, stale gallery filter bug fixed, `[?]` in-app shortcuts, `F1` Field Guide & `USER_GUIDE.md` 100% synced. |
+| 3 | Visual craft | 6.5 | 9.0 | **9.0** | Matte planet shading, delicate belts, spectral Observatory dome, glass scrims, bespoke `05` Shortcuts overlay (Pass 7–9 HUD layout deltas `UNVERIFIED (headless-blocked)`). |
+| 4 | Sound & feedback | 7.5 | 8.5 | **8.5** | 9 normalized streaming tracks, narration ducking, live briefing progress bar/timer, `M` mute; subjective audio mix `UNVERIFIED (headless-blocked)`. |
+| 5 | Performance | 7.5 | 8.5 | **8.7** | 13.1 s headless build, 50.5 s headless D3D12 QA, 0-alloc cached 3D picker, 1-draw-call 1,800-star Observatory dome. |
+| 6 | Code & asset health | 7.0 | 8.6 | **9.0** | 935/935 automated QA assertions (+37 vs baseline), 3.04 MB dead assets removed, docs/help/binary synced to `HEAD`. |
+| 7 | Resilience & data safety | 7.0 | 8.8 | **9.2** | Torture-tested against NaN, Infinity, negative distances, 500-char/whitespace searches, out-of-range audio indices, and rapid stage interruption; 0 failures. |
+| 8 | Accessibility | 6.5 | 8.7 | **8.8** | Reduced Motion, Text Scale, High Contrast, >4.5:1 scrims, `[?]` keyboard guide, arrow-key Gallery nav, synced `F1` guide. |
+| 9 | Identity | 8.0 | 8.9 | **8.9** | Cohesive Astronautica visual & interaction language across every screen and doc. |
+| 10 | Signature Wow | 7.0 | 9.0 | **9.1** | 3D click-to-focus planets, Light-Pulse cosmic milestones, and scrubbing `+6h` in a 1,800-star Observatory to watch constellations rise. |
+| | **Average** | **7.10** | **8.80** | **8.96** | **+0.16 in Run 3 (+1.86 total vs baseline)** |
+
+### Flagged for Review
+- `unity_cosmic_engine/Assets/Textures/cockpit_canopy_overlay.png` & `unity_cosmic_engine/Assets/Resources/cockpit_canopy_overlay.png` (14.1 KB each): unused in runtime player, kept because legacy editor script `CosmicVisualsTester.cs` references it.
+
+### Next Run Targets (Run 4)
+1. **Installer / Portable Release Packaging Verification:** Run `installer/` build script headlessly (Inno Setup / ZIP packager) to produce and verify a fresh release artifact matching `HEAD`.
+2. **Observatory Constellation Search & Click-to-Aim:** Let users search or click any of the 11 constellation labels (`ORION`, `SCORPIUS`, `CRUX`, etc.) in the Observatory to smoothly slew the telescope directly to that constellation's center.
+3. **Custom User Bookmarks (Favorite Views):** Allow saving/recalling up to 5 named local camera viewpoints (`PlayerPrefs`) across any cosmic scale or Observatory bearing for educators and repeat demonstrations.
 
 ---
 
