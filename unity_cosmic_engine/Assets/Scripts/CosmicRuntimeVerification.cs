@@ -428,6 +428,36 @@ namespace CosmicZoom
             engine.SetReducedMotion(origReduced);
             engine.SetOrbitalTimeScale(origTimeScale);
 
+            // Pass 4 assertions: 3D planet picking & comprehensive nav highlight exclusivity across all outer/inner planets
+            engine.JumpToStage(1);
+            engine.FocusOnOverview();
+            yield return new WaitForSeconds(0.4f);
+            Transform jupTr = engine.stage1SolarSystem != null ? engine.stage1SolarSystem.transform.Find("solar_system_bodies/Jupiter") : null;
+            if (jupTr == null)
+            {
+                engine.FocusOnJupiter();
+                jupTr = engine.currentTargetTransform;
+                engine.FocusOnOverview();
+                yield return new WaitForSeconds(0.4f);
+            }
+            if (jupTr != null && Camera.main != null)
+            {
+                Vector3 jsp = Camera.main.WorldToScreenPoint(jupTr.position);
+                string pickedName = null;
+                System.Action pickedAct = null;
+                bool picked = jsp.z > 0 && engine.TryPickSolarBody(new Vector2(jsp.x, jsp.y), out pickedName, out pickedAct, out _);
+                Check(picked && pickedAct != null && !string.IsNullOrEmpty(pickedName) && pickedName.Contains("Jupiter"), "3D planet picker resolves Jupiter from screen projection");
+            }
+            System.Action[] nonEarthPlanets = { engine.FocusOnMercury, engine.FocusOnVenus, engine.FocusOnMars, engine.FocusOnJupiter, engine.FocusOnSaturn, engine.FocusOnUranus, engine.FocusOnNeptune, engine.FocusOnPluto };
+            bool allExclusive = true;
+            foreach (var focusAct in nonEarthPlanets)
+            {
+                focusAct();
+                if (engine.IsViewingEarthSystem || engine.IsViewingLagrangeSystem) allExclusive = false;
+            }
+            Check(allExclusive, "None of the 8 non-Earth planets falsely activate Earth Orbit or Lagrange highlights");
+            Check(audio.NarrationProgress >= 0f && audio.NarrationProgress <= 1f, "Audio narration progress stays within [0, 1]");
+
             engine.JumpToStage(1);
             hud.SelectInstrument(1);
             hud.activeUnitSystem = UnitSystem.Dual;

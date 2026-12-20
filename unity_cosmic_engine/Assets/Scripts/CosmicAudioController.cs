@@ -23,6 +23,9 @@ namespace CosmicZoom
         public int currentTrackIndex { get; private set; }
         public int CurrentPlayingStage { get; private set; }
         public bool IsNarrationPlaying => narrationSource != null && narrationSource.isPlaying;
+        public float NarrationTime => narrationSource != null && narrationSource.clip != null ? narrationSource.time : 0f;
+        public float NarrationDuration => narrationSource != null && narrationSource.clip != null ? narrationSource.clip.length : 0f;
+        public float NarrationProgress => NarrationDuration > 0.01f ? Mathf.Clamp01(NarrationTime / NarrationDuration) : 0f;
         public int TrackCount => playlist.Count;
         public IReadOnlyList<string> TrackTitles => titles;
         public bool AllSourcesMuted => musicSourceA.mute && musicSourceB.mute && narrationSource.mute && sfxSource.mute;

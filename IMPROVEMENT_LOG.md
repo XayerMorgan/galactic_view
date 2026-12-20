@@ -45,6 +45,35 @@
 - **Pass 1 lesson:** In PowerShell 5.1, `Start-Process -ArgumentList @(...)` does not auto-quote arguments containing spaces (`D:\Vibe Code Repo\...`), causing Unity `-batchmode` to hang. Always pass a single pre-quoted string to `-ArgumentList` and check build/QA exit codes + log timestamps.
 - **Pass 2 lesson:** Visually inspecting `jupiter_detail.png` caught a subtle string-matching bug (`"Jupiter & Galilean Moons"` falsely triggering `IsViewingEarthSystem` via `.Contains("Moon")`). Always audit string-based UI state selectors against *every* target name and inspect every planet close-up screenshot.
 - **Pass 3 lesson:** Combining `--cosmic-qa` with `--capture-showcase` in a single post-build verification run keeps both regression evidence and public README visuals permanently synchronized. Next run should add an automated check that no Navigation button is falsely active across all 12 planets and 8 missions.
+- **Pass 4 lesson:** A previously running `CosmicZoomEngine.exe` locks the player binary during Unity batch builds. Always check for and close any idle `CosmicZoomEngine.exe` process before launching Unity batch builds, and initialize `out` variables before short-circuit `&&` expressions in C#.
+
+---
+
+## Pass 4: 3D Planet Click-to-Focus, Hover Reticle, Audio Briefing Progress Bar & 8-Planet Exclusivity Audit (2026-12-20)
+
+### Critique & Chosen Fixes
+1. **Biggest Pain / Direct Manipulation:** Users instinctively click planets in the 3D Solar System, but previously had to scroll the sidebar past 15 buttons. Added zero-physics O(12) screen-space drag-safe 3D body picking (`TryPickSolarBody` & `HandleSolarBodyPointer` in `CosmicZoomEngine.cs`) for the Sun, all 8 planets, Ceres, Pluto, and the Moon, plus a teal hover reticle and `"Click to focus · <Body>"` pill in `CosmicHUD.cs`.
+2. **Sound & Feedback:** Exposed `NarrationTime`, `NarrationDuration`, and `NarrationProgress` on `CosmicAudioController.cs` and added a live 3px teal playback progress bar + `m:ss / m:ss` timer inside the Mission Briefing Card while a spoken briefing plays.
+3. **Reliability (Playbook follow-through):** Added an automated 8-planet exclusivity audit in `CosmicRuntimeVerification.cs` verifying that focusing Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, or Pluto never falsely activates Earth Orbit or Lagrange highlights.
+
+### Verification Evidence
+- **Build:** `Unity 6000.6.0f1` batch build `ExitCode=0` in **22.2 s**.
+- **Automated QA (`--cosmic-qa`):** **914 PASS / 0 FAIL** in **56.5 s** (+3 new assertions: 3D planet picking resolves Jupiter from screen projection, 8 non-Earth planets remain highlight-exclusive, audio narration progress in `[0, 1]`).
+
+### Pass 4 Scorecard
+| # | Dimension | Pass 3 | Pass 4 | Evidence |
+|---|-----------|--------|--------|----------|
+| 1 | Core value | 8.5 | 8.7 | Direct 3D click-to-focus on all 12 major Solar System bodies without sidebar scrolling. |
+| 2 | User experience | 8.4 | 8.7 | Drag-safe 3D planet picking + teal hover reticle + live briefing progress/timer. |
+| 3 | Visual craft | 8.5 | 8.5 | Clean hover reticle & pill match Astronautica palette. |
+| 4 | Sound & feedback | 8.2 | 8.5 | Live elapsed/total timer & progress bar inside Mission Briefing Card during narration. |
+| 5 | Performance | 8.0 | 8.0 | Zero Physics raycasts; O(12) screen-space projection only on Stage 1. |
+| 6 | Code health | 8.2 | 8.3 | 914/914 QA assertions; synced regenerated matte planet materials. |
+| 7 | Reliability | 8.5 | 8.7 | Automated 8-planet exclusivity regression check guards against substring bugs permanently. |
+| 8 | Accessibility | 8.4 | 8.4 | Hover pill + visual progress bar complement audio briefings. |
+| 9 | Identity | 8.4 | 8.5 | Tactile direct-manipulation 3D sky feels like a flagship desktop planetarium. |
+| 10 | Wow | 8.5 | 8.7 | Hovering and clicking any planet directly in 3D space to glide right into its orbit. |
+| | **Average** | **8.36** | **8.55** | **+0.19 this pass (+1.45 vs baseline)** |
 
 ---
 

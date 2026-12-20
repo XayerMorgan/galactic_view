@@ -50,6 +50,13 @@ namespace CosmicZoom
         private float targetYaw = 0.0f;
         private bool sunPointerDown;
         private Vector2 sunPointerStart;
+        private bool bodyPointerDown;
+        private Vector2 bodyPointerStart;
+        private string hoveredBodyLabel;
+        private Vector2 hoveredBodyScreenPos;
+        public bool HasHoveredSolarBody => !string.IsNullOrEmpty(hoveredBodyLabel);
+        public string HoveredSolarBodyLabel => hoveredBodyLabel;
+        public Vector2 HoveredSolarBodyScreenPos => hoveredBodyScreenPos;
         public Transform SolarBeacon => FindChildRecursive(stage2MilkyWay, "Our_Position_Sun_Beacon");
         public Transform LocalMilkyWay => FindChildRecursive(stage3LocalGroup, "LocalGroup_MilkyWay");
         public Transform Andromeda => FindChildRecursive(stage3LocalGroup, "LocalGroup_Andromeda_M31");
@@ -163,7 +170,7 @@ namespace CosmicZoom
                 }
             }
 
-            if (CosmicHUD.Instance != null && CosmicHUD.Instance.BlocksSceneInput) { sunPointerDown = false; return; }
+            if (CosmicHUD.Instance != null && CosmicHUD.Instance.BlocksSceneInput) { sunPointerDown = false; bodyPointerDown = false; hoveredBodyLabel = null; return; }
             if (Input.GetKeyDown(KeyCode.G)) { CosmicHUD.Instance?.OpenGallery(); return; }
             if (Input.GetKeyDown(KeyCode.M)) { audioController?.ToggleAudioMute(); }
             if (Input.GetKeyDown(KeyCode.P)) { CycleOrbitalTimeScale(); }
@@ -229,9 +236,11 @@ namespace CosmicZoom
             }
 
             // 2. Continuous Inspection Mouse Wheel Zooming
-            HandleMapPointer(Input.mousePosition, Input.GetMouseButtonDown(0), Input.GetMouseButton(0), Input.GetMouseButtonUp(0), IsPointerOverConsoleUI());
+            bool overUI = IsPointerOverConsoleUI();
+            HandleMapPointer(Input.mousePosition, Input.GetMouseButtonDown(0), Input.GetMouseButton(0), Input.GetMouseButtonUp(0), overUI);
+            HandleSolarBodyPointer(Input.mousePosition, Input.GetMouseButtonDown(0), Input.GetMouseButton(0), Input.GetMouseButtonUp(0), overUI);
             float scroll = Input.GetAxis("Mouse ScrollWheel");
-            if (Mathf.Abs(scroll) > 0.001f && !IsPointerOverConsoleUI())
+            if (Mathf.Abs(scroll) > 0.001f && !overUI)
             {
                 if (isTourActive) StopTour();
                 // Proportional scroll step: smooth close-up control without abrupt stage jumps
@@ -313,6 +322,90 @@ namespace CosmicZoom
         }
 
         public void ReturnToSolarSystem() { JumpToStage(1); }
+
+        public bool TryPickSolarBody(Vector2 screenPoint, out string label, out System.Action focusAction, out Vector2 bodyScreenPos)
+        {
+            label = null;
+            focusAction = null;
+            bodyScreenPos = Vector2.zero;
+            if (activeStageIndex != 1 || stage1SolarSystem == null || mainCamera == null) return false;
+
+            var exp = SolarSystemExpansion.Instance;
+            (Transform tr, string name, float worldRadius, System.Action act)[] bodies =
+            {
+                (FindChildRecursive(stage1SolarSystem, "Sun_Photosphere"), "Sun", 3.6f, FocusOnSun),
+                (FindChildRecursive(stage1SolarSystem, "Mercury"), "Mercury", 0.9f, FocusOnMercury),
+                (FindChildRecursive(stage1SolarSystem, "Venus"), "Venus", 1.1f, FocusOnVenus),
+                (FindChildRecursive(stage1SolarSystem, "earth"), "Earth & Satellites", 1.4f, FocusOnEarthOrbit),
+                (FindChildRecursive(stage1SolarSystem, "Mars"), "Mars", 1.0f, FocusOnMars),
+                (exp != null ? exp.Ceres : null, "Ceres · Asteroid Belt", 0.9f, FocusOnAsteroidBelt),
+                (FindChildRecursive(stage1SolarSystem, "jupiter"), "Jupiter", 2.8f, FocusOnJupiter),
+                (FindChildRecursive(stage1SolarSystem, "saturn"), "Saturn & Rings", 2.8f, FocusOnSaturn),
+                (FindChildRecursive(stage1SolarSystem, "Uranus"), "Uranus", 2.0f, FocusOnUranus),
+                (FindChildRecursive(stage1SolarSystem, "neptune"), "Neptune", 2.0f, FocusOnNeptune),
+                (FindChildRecursive(stage1SolarSystem, "Pluto"), "Pluto & Kuiper Belt", 1.1f, FocusOnPluto),
+                (exp != null ? exp.Moon : null, "The Moon", 0.6f, FocusOnMoon)
+            };
+
+            float bestDist = float.MaxValue;
+            float bestDepth = float.MaxValue;
+            foreach (var b in bodies)
+            {
+                if (b.tr == null || b.tr == currentTargetTransform) continue;
+                Vector3 sp = mainCamera.WorldToScreenPoint(b.tr.position);
+                if (sp.z <= 0.2f) continue;
+                Vector3 edge = mainCamera.WorldToScreenPoint(b.tr.position + mainCamera.transform.right * b.worldRadius);
+                float hitRadius = Mathf.Clamp(Vector2.Distance(sp, edge), 18f, 64f);
+                float d = Vector2.Distance(screenPoint, new Vector2(sp.x, sp.y));
+                if (d <= hitRadius && (sp.z < bestDepth || (Mathf.Abs(sp.z - bestDepth) < 2f && d < bestDist)))
+                {
+                    bestDepth = sp.z;
+                    bestDist = d;
+                    label = b.name;
+                    focusAction = b.act;
+                    bodyScreenPos = new Vector2(sp.x, sp.y);
+                }
+            }
+            return focusAction != null;
+        }
+
+        public void HandleSolarBodyPointer(Vector2 position, bool down, bool held, bool up, bool overInterface)
+        {
+            if (overInterface || activeStageIndex != 1 || (CosmicHUD.Instance != null && CosmicHUD.Instance.BlocksSceneInput)
+                || (CelestialMessierCatalog.Instance != null && CelestialMessierCatalog.Instance.isStarryNightActive))
+            {
+                bodyPointerDown = false;
+                hoveredBodyLabel = null;
+                return;
+            }
+            if (!held && TryPickSolarBody(position, out string lbl, out _, out Vector2 bsp))
+            {
+                hoveredBodyLabel = lbl;
+                hoveredBodyScreenPos = bsp;
+            }
+            else if (!held)
+            {
+                hoveredBodyLabel = null;
+            }
+
+            if (down)
+            {
+                bodyPointerDown = TryPickSolarBody(position, out _, out _, out _);
+                bodyPointerStart = position;
+            }
+            if (bodyPointerDown && (held || up) && Vector2.Distance(position, bodyPointerStart) > 8f)
+            {
+                bodyPointerDown = false;
+            }
+            if (!up) return;
+            bool shouldFocus = bodyPointerDown;
+            bodyPointerDown = false;
+            if (shouldFocus && TryPickSolarBody(position, out _, out System.Action act, out _))
+            {
+                if (isTourActive) StopTour();
+                act();
+            }
+        }
 
         public void QuitApplication()
         {

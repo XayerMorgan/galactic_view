@@ -648,6 +648,16 @@ namespace CosmicZoom
 
             float btnY = card.yMax - 38f;
             bool playing = audioController != null && audioController.IsNarrationPlaying;
+            if (playing && audioController.NarrationDuration > 0.1f)
+            {
+                float barY = btnY - 12f;
+                float barW = cardW - 92f;
+                art.Fill(new Rect(card.x + 14, barY, barW, 3f), new Color(0.16f, 0.24f, 0.28f, 0.9f));
+                art.Fill(new Rect(card.x + 14, barY, barW * audioController.NarrationProgress, 3f), art.Teal);
+                int curS = Mathf.FloorToInt(audioController.NarrationTime);
+                int totS = Mathf.FloorToInt(audioController.NarrationDuration);
+                art.Text(new Rect(card.x + 20 + barW, barY - 6f, 62f, 15f), $"{curS / 60}:{curS % 60:00} / {totS / 60}:{totS % 60:00}", 9, art.Teal, TextAnchor.MiddleRight);
+            }
             float audioBtnW = galleryMission != null ? 156f : 184f;
             if (art.Button(new Rect(card.x + 14, btnY, audioBtnW, 28), playing ? "Stop audio briefing" : "Play audio briefing", playing))
             {
@@ -772,6 +782,20 @@ namespace CosmicZoom
                 DrawSolarCallout(exp.Voyager2, "VOYAGER 2", SolarSystemExpansion.GetVoyager2Telemetry(activeUnitSystem), engine.FocusOnVoyager2);
                 DrawSolarCallout(exp.Ceres, "ASTEROID BELT", "2.2–3.2 AU · Mars to Jupiter", engine.FocusOnAsteroidBelt);
                 DrawSolarCallout(exp.HalleyComet, "HALLEY'S COMET", "Periodic comet · 76-year orbit", engine.FocusOnHalleyComet);
+            }
+            if (engine.HasHoveredSolarBody)
+            {
+                Vector2 hp = new Vector2(engine.HoveredSolarBodyScreenPos.x, Screen.height - engine.HoveredSolarBodyScreenPos.y) / InterfaceScale;
+                if (!OverUI(hp))
+                {
+                    art.Arc(hp, 14f, 0, 360, art.Teal, 2);
+                    string hint = "Click to focus · " + engine.HoveredSolarBodyLabel;
+                    float pw = Mathf.Max(148f, hint.Length * 7.0f + 22f);
+                    float px = hp.x + 20f + pw > width - 20f ? hp.x - pw - 20f : hp.x + 20f;
+                    Rect pill = new Rect(px, hp.y - 13f, pw, 26f);
+                    art.Round(pill, new Color(0.015f, 0.030f, 0.038f, 0.92f));
+                    art.Text(pill, hint, 11, art.Teal, TextAnchor.MiddleCenter, bold: true);
+                }
             }
         }
 
